@@ -11,6 +11,41 @@ The current live USB device on Dora still enumerated as `05ac:1109` with
 **one interface, class `03` (HID)**. There was no USB audio interface. This
 read-only check did not detach the driver or send control requests.
 
+## Live vendor reads on Dora
+
+A subsequent bounded [live probe](../research/airpods_usb_vendor_live.py)
+sent exactly two **vendor IN** control requests, `0xc0/0x41` with `wIndex`
+4 and 5. Both completed: **40 and 90 bytes**, respectively, with SHA-256
+hashes identical to the offline callback's fixed response tables. This
+confirms that these descriptor branches are reachable through the current
+USB cable. It does not expose Belfield registers or a USB audio stream.
+The [public result](../validation/airpods-usb-vendor-live-20261126.json)
+contains lengths and hashes, with no device serial or raw response bytes.
+
+The **unsanitized** JSON is available locally on Dora at
+`/var/lib/apple-magic/airpods-research/usb-vendor-live-20261126-raw.json`.
+It includes the exact response bytes in `raw_hex`, USB path, bus/device
+numbers, and serial. The file is owned by root, mode `0600`, inside a
+root-owned `0700` directory. To inspect it on Dora:
+
+```sh
+ssh -t uzair@dora 'sudo less /var/lib/apple-magic/airpods-research/usb-vendor-live-20261126-raw.json'
+```
+
+To repeat the probe while the USB cable is attached, choose a **new** private
+output filename; the script refuses to overwrite an earlier journal:
+
+```sh
+sudo python3 research/airpods_usb_vendor_live.py \
+  --raw-output /var/lib/apple-magic/airpods-research/usb-vendor-live-new-raw.json
+```
+
+The probe briefly releases only this headset's `usbhid` interface to use
+usbfs, then rebinds it in `finally`. Rebinding and the unchanged single HID
+interface were verified after the run. No vendor OUT request or reset was
+sent. If the device is no longer on USB, the probe stops before touching a
+driver.
+
 ## Reproduce the vendor callback audit
 
 The [analyzer](../research/airpods_usb_access.py) accepts only the 6F25
