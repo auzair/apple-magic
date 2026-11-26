@@ -1,0 +1,5 @@
+{"test": "keyboard name CLI roundtrip", "passed": true, "restored": "bored"}
+{"test": "trackpad name CLI roundtrip", "passed": true, "restored": "Msgic Trackpad"}
+{"test": "haptics CLI roundtrip", "passed": true, "restored": "medium"}
+{"test": "keyboard fnmode roundtrip", "passed": true, "restored": 3}
+{"test": "KDE pointer acceleration roundtrip", "passed": true, "restored": 0.0}
