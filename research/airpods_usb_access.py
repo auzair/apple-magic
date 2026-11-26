@@ -1,90 +1,106 @@
 #!/usr/bin/env python3
-"""Offline USB vendor-request and console-route audit for A2096 6F25.
+"""Static, non-executing USB vendor-branch inspection for A2096 6F25.
 
-Executes selected original IO-extension functions. USB responses/stalls and
-event delivery are intercepted; nothing is sent to a real device.
+The known-build model is reconstructed from the pinned code at 0x080359e8
+and 0x0801aa9c. No firmware function is executed, hooked, or intercepted.
+Unknown images can be inspected as raw byte windows without semantic claims.
 """
 import argparse
 from collections import Counter
 import hashlib
 import json
 from pathlib import Path
-import struct
-
-from airpods_firmware_usb import Machine, identify
 
 EXPECTED = '633419aca1687a4dacbcdde948daa2613845fd0782af222a6160cd62b5f1e05b'
 HID_REPORT_DESCRIPTOR = bytes.fromhex('0600ff0901a10185010901150026ff0075089540822201c0')
-REQUEST = 0x200f1000
-USB_CONTEXT = 0x200f2000
-USB_SEND = 0x08035c48
-USB_STALL = 0x080359d0
+FLASH_BASE = 0x08002000
 VENDOR = 0x080359e8
+POWER = 0x0801aa9c
+TABLES = {4: (0x0806ff3c, 40), 5: (0x0806fee0, 90)}
 
 
-class VendorMachine(Machine):
-    def __init__(self, image):
-        digest, layout = identify(image)
-        if digest != EXPECTED:
-            raise ValueError('This audit is pinned to 6F25')
-        super().__init__(image, layout)
-        import unicorn
-        self.calls = []
-        self.u.hook_add(unicorn.UC_HOOK_CODE, self.hook)
-        self.u.hook_add(unicorn.UC_HOOK_MEM_INVALID, self.invalid)
+def window(image, address, length):
+    offset = address - FLASH_BASE if address >= FLASH_BASE else address
+    if offset < 0 or length < 1 or offset + length > len(image):
+        raise ValueError('Byte window outside firmware image')
+    return image[offset:offset + length]
 
-    def invalid(self, u, access, address, size, value, data):
-        self.last_invalid = (u.reg_read(self.arm.UC_ARM_REG_PC), address)
-        return False
 
-    def ret(self, value=0):
-        self.u.reg_write(self.arm.UC_ARM_REG_R0, value)
-        self.u.reg_write(self.arm.UC_ARM_REG_PC, self.u.reg_read(self.arm.UC_ARM_REG_LR))
+def require_known(image):
+    if hashlib.sha256(image).hexdigest() != EXPECTED:
+        raise ValueError('Unknown ioe1 SHA-256; known-branch reconstruction requires 6F25')
 
-    def hook(self, u, address, size, data):
-        a = self.arm
-        if address == USB_SEND:
-            pointer = u.reg_read(a.UC_ARM_REG_R1)
-            length = u.reg_read(a.UC_ARM_REG_R2)
-            if length > 256:
-                raise RuntimeError('Unexpected USB response length')
-            self.calls.append(dict(action='send_control_response', length=length,
-                                   data_hex=bytes(u.mem_read(pointer, length)).hex() if pointer else ''))
-            self.ret()
-        elif address == USB_STALL:
-            self.calls.append(dict(action='stall_control_pipe'))
-            self.ret()
-        elif address == 0x08035ca8:
-            self.calls.append(dict(action='acknowledge_control_request'))
-            self.ret()
-        elif address == 0x08002644:
-            pointer = u.reg_read(a.UC_ARM_REG_R0)
-            self.calls.append(dict(action='post_internal_event',
-                                   event=f'0x{self.word(pointer):08x}'))
-            self.ret()
+
+def inspect_image(image, offset=None, length=128, disassemble=False):
+    """Inspect bytes directly; unknown builds receive no 6F25 semantics."""
+    digest = hashlib.sha256(image).hexdigest()
+    known = digest == EXPECTED
+    if offset is None:
+        if not known:
+            raise ValueError('Unknown ioe1 image: provide --offset for raw inspection')
+        offset = VENDOR - FLASH_BASE
+    file_offset = offset - FLASH_BASE if offset >= FLASH_BASE else offset
+    data = window(image, file_offset, length)
+    report = dict(schema=1, method='static bytes; no execution or interception',
+                  sha256=digest, image_bytes=len(image), known_6f25=known,
+                  offset=f'0x{file_offset:x}', length=length, hex=data.hex())
+    if known:
+        hid_offset = image.find(HID_REPORT_DESCRIPTOR)
+        if hid_offset < 0 or image.find(HID_REPORT_DESCRIPTOR, hid_offset + 1) >= 0:
+            raise ValueError('Expected one exact 6F25 HID report descriptor')
+        report['known_layout'] = dict(vendor_callback=f'0x{VENDOR:08x}',
+                                      power_helper=f'0x{POWER:08x}',
+                                      hid_descriptor=f'0x{FLASH_BASE + hid_offset:08x}',
+                                      hid_descriptor_hex=HID_REPORT_DESCRIPTOR.hex(),
+                                      tables={str(index): dict(address=f'0x{address:08x}',
+                                                              length=size,
+                                                              sha256=hashlib.sha256(table(image, index)).hexdigest())
+                                              for index, (address, size) in TABLES.items()})
+    if disassemble:
+        try:
+            from capstone import Cs, CS_ARCH_ARM, CS_MODE_MCLASS, CS_MODE_THUMB
+        except ImportError as error:
+            raise ImportError('Install capstone to use --disassemble') from error
+        decoder = Cs(CS_ARCH_ARM, CS_MODE_THUMB | CS_MODE_MCLASS)
+        address = FLASH_BASE + file_offset
+        report['disassembly'] = [dict(address=f'0x{ins.address:08x}',
+                                       mnemonic=ins.mnemonic, operands=ins.op_str)
+                                 for ins in decoder.disasm(data, address)]
+    return report
+
+
+def table(image, index):
+    address, length = TABLES[index]
+    data = window(image, address, length)
+    if int.from_bytes(data[:4], 'little') != length:
+        raise ValueError('Static descriptor length does not match pinned table')
+    return data
 
 
 def trace_vendor(image, request_type, request, value, index, length,
                  initial_power=(0, 0)):
-    m = VendorMachine(image)
-    m.u.mem_write(REQUEST, struct.pack('<BBHHH', request_type, request, value, index, length))
-    m.u.mem_write(USB_CONTEXT + 0x274, bytes([3]))
-    m.u.mem_write(0x2000c0c0 + 4, struct.pack('<HH', *initial_power))
-    # The function is registered for EP0 vendor requests, not an HID report.
-    try:
-        returned = m.run(VENDOR, USB_CONTEXT, REQUEST)
-    except Exception as error:
-        raise RuntimeError(f'Case {request_type:02x}/{request:02x} '
-                           f'invalid={getattr(m, "last_invalid", None)} calls={m.calls}') from error
+    """Reconstruct this pinned callback's branch outcomes without execution."""
+    require_known(image)
+    calls = []
+    stored = list(initial_power)
+    if request == 0x40:
+        if index != stored[0] and value != stored[1]:
+            stored = [index, value]
+            calls.append(dict(action='post_internal_event', event='0x05000007'))
+        calls.append(dict(action='acknowledge_control_request'))
+    elif request == 0x41 and index in TABLES:
+        data = table(image, index)[:length]
+        calls.append(dict(action='send_control_response', length=len(data),
+                          data_hex=data.hex()))
+    else:
+        calls.append(dict(action='stall_control_pipe'))
     return dict(bmRequestType=f'0x{request_type:02x}', bRequest=f'0x{request:02x}',
                 wValue=f'0x{value:04x}', wIndex=index, wLength=length,
-                return_value=returned, calls=m.calls,
-                rear_usb_power_fields=list(struct.unpack('<HH',m.u.mem_read(0x2000c0c0 + 4,4))))
+                return_value=0, calls=calls, rear_usb_power_fields=stored)
 
 
 def analyze(image):
-    if hashlib.sha256(image).hexdigest() != EXPECTED:
-        raise ValueError('Unknown ioe1 SHA-256')
+    require_known(image)
     requests = [
         trace_vendor(image, 0x40, 0x40, 120, 240, 0),
         trace_vendor(image, 0x40, 0x41, 0, 4, 0),
@@ -94,20 +110,17 @@ def analyze(image):
         trace_vendor(image, 0xc0, 0x41, 0, 6, 90),
         trace_vendor(image, 0x40, 0x42, 0, 0, 0),
     ]
-    return dict(schema=1, build='6F25', firmware_sha256=EXPECTED,
-                scope='offline original vendor callback with intercepted USB/event operations',
-                code_patches=False, live_requests_sent=False,
-                hooks={'0x08035c48': 'record control response; no USB hardware',
-                       '0x080359d0': 'record stall; no USB hardware',
-                       '0x08035ca8': 'record control acknowledgement; no USB hardware',
-                       '0x08002644': 'record event; no scheduler'},
+    return dict(schema=2, build='6F25', firmware_sha256=EXPECTED,
+                scope='static reconstruction of pinned vendor callback branches; no execution',
+                code_patches=False, live_requests_sent=False, intercepts=False,
+                code_windows={'vendor': window(image, VENDOR, 0x5c).hex(),
+                              'power': window(image, POWER, 0x2c).hex()},
                 requests=requests)
 
 
 def analyze_sweep(image):
-    """Bounded, offline setup-field sweep of the same pinned vendor callback."""
-    if hashlib.sha256(image).hexdigest() != EXPECTED:
-        raise ValueError('Unknown ioe1 SHA-256')
+    """Enumerate the static reconstruction's outcomes; do not execute code."""
+    require_known(image)
     offset = image.find(HID_REPORT_DESCRIPTOR)
     if offset < 0 or image.find(HID_REPORT_DESCRIPTOR, offset + 1) >= 0:
         raise ValueError('Expected one exact retail HID report descriptor')
@@ -153,9 +166,9 @@ def analyze_sweep(image):
                                 stored=row['rear_usb_power_fields'],
                                 posted_event=any(c['action'] == 'post_internal_event'
                                                  for c in row['calls'])))
-    return dict(schema=1, build='6F25', ioe1_sha256=EXPECTED,
-                scope='offline original vendor callback; selected setup-field sweeps',
-                code_patches=False, live_requests_sent=False,
+    return dict(schema=2, build='6F25', ioe1_sha256=EXPECTED,
+                scope='static branch reconstruction, selected setup-field enumeration',
+                code_patches=False, live_requests_sent=False, intercepts=False,
                 code_scan=code_scan, index_scan=index_scan, length_scan=length_scan,
                 power_transitions=transitions,
                 hid_report_descriptor=dict(hex=HID_REPORT_DESCRIPTOR.hex(),

@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "method": "static bytes; no execution or interception",
+  "sha256": "633419aca1687a4dacbcdde948daa2613845fd0782af222a6160cd62b5f1e05b",
+  "image_bytes": 489472,
+  "known_6f25": true,
+  "offset": "0x339e8",
+  "length": 128,
+  "hex": "d0b502af0446487841280cd0402815d14a88b1f904001146e5f74cf82046bde8d04000f04db9888805280cd0042805d1ca88282a28bf2822084909e02046bde8d040fff7d1bfca885a2a28bf5a2204492046bde8d04000f003b900bf3cff0608e0fe0608b0b502af044690f874020d46032807d0022823d1287800f060004028",
+  "known_layout": {
+    "vendor_callback": "0x080359e8",
+    "power_helper": "0x0801aa9c",
+    "hid_descriptor": "0x08078544",
+    "hid_descriptor_hex": "0600ff0901a10185010901150026ff0075089540822201c0",
+    "tables": {
+      "4": {
+        "address": "0x0806ff3c",
+        "length": 40,
+        "sha256": "d0c6e8140b20354828eee3016fc20c6721e09209a6446eca974cdbed612dfabe"
+      },
+      "5": {
+        "address": "0x0806fee0",
+        "length": 90,
+        "sha256": "85bbe68782a28c15e8a3e17a36619cc0e6a8bc19a948daab1f768ed64ec8772b"
+      }
+    }
+  }
+}

@@ -49,7 +49,7 @@ class CablePacketTests(unittest.TestCase):
 
 
 @unittest.skipUnless(os.environ.get('AIRPODS_FIRMWARE_DIR'),
-                     'Set AIRPODS_FIRMWARE_DIR to unmodified 6F25 components for emulator tests')
+                     'Set AIRPODS_FIRMWARE_DIR to unmodified 6F25 components for static checks')
 class CableFirmwareTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -57,55 +57,31 @@ class CableFirmwareTests(unittest.TestCase):
         cls.report = analyze((directory / 'ioe1.bin').read_bytes(),
                              (directory / 'rkos.bin').read_bytes())
 
-    def test_id_requires_connection_expected_response_and_successful_reads(self):
-        cases = self.report['cached_id']
-        self.assertEqual([c['returned'] for c in cases], [1, 0, 0, 0, 0])
-        self.assertEqual(cases[0]['output_hex'], '04f100000000')
-
-    def test_usb_and_mikey_have_different_routes_in_both_orientations(self):
-        routes = self.report['pin_routes']
-        writes = [[t['tx_hex'] for t in route['transfers'] if t['rx_length'] == 0]
-                  for route in routes]
-        self.assertEqual(writes, [['02b8', '0189'], ['0238', '010b'],
-                                 ['028b', '0198'], ['0283', '01b0']])
-
-    def test_recognized_id_selects_aux_without_enabling_usb(self):
-        for case in self.report['audio_identification']:
-            with self.subTest(case=case):
-                self.assertEqual(case['cached_id'], int(case['device_id'], 16))
-                self.assertEqual(case['usb_audio_flag'], 0)
-                if case['device_id'] == '0xba01':
-                    self.assertEqual(case['desired_mode'], 3)
-                    self.assertEqual(case['events'], ['0x06000000', '0x08000010'])
-                else:
-                    self.assertEqual(case['desired_mode'], case['current_mode'])
-                    self.assertIn('0x08000025', case['events'])
-
-    def test_device_info_prefix_offset_and_fifo_drain_bound(self):
-        complete, _, _, _, _, bounded = self.report['belfield_queries']
-        fixture = bytes.fromhex(complete['synthetic_fifo_hex'])
-        self.assertEqual(complete['output_hex'], fixture[15:42].hex())
-        self.assertEqual(complete['device_id'], '0xba01')
-        self.assertEqual(bounded['output_hex'], complete['output_hex'])
-        self.assertEqual(sum(r['register'] == '0x400007' for r in bounded['reads']), 117)
-        self.assertEqual(bounded['remaining_fifo_bytes'], 125)
-
-    def test_success_return_does_not_prove_complete_device_info(self):
-        cases = {c['case']: c for c in self.report['belfield_queries']}
-        for name in ('empty_fifo', 'truncated_info', 'status_error'):
-            self.assertEqual(cases[name]['returned'], '0x00000000')
-            self.assertEqual(cases[name]['device_id'], '0x0000')
-        self.assertEqual(cases['disabled']['returned'], '0x80000008')
-        self.assertEqual(cases['disabled']['writes'], [])
-
-    def test_original_packet_builder_matches_independent_checksum(self):
+    def test_static_crc_table_and_query_packet(self):
+        self.assertEqual(self.report['method'], 'static bytes; no execution or hooks')
         self.assertEqual(self.report['crc_table_verified_entries'], 256)
-        packets = self.report['belfield_mode4']['packets']
-        self.assertEqual(len(packets), 10)
-        self.assertEqual(packets[0]['packet_hex'], CablePacketTests.SETUP.hex())
-        self.assertEqual(packets[-1]['payload_hex'], '030000')
-        for packet in packets:
-            self.assertEqual(decode_fifo_packets(bytes.fromhex(packet['packet_hex'])), [packet])
+        self.assertEqual(self.report['belfield_query_packet']['packet_hex'],
+                         CablePacketTests.QUERY.hex())
+
+    def test_static_sites_are_recorded_from_pinned_images(self):
+        self.assertEqual(set(self.report['ioe1_code_sites']),
+                         {'cable_id', 'pin_route', 'audio_identification'})
+        self.assertEqual(set(self.report['rkos_code_sites']),
+                         {'device_info', 'belfield_setup'})
+        self.assertTrue(all(len(site['sha256']) == 64
+                            for group in ('ioe1_code_sites', 'rkos_code_sites')
+                            for site in self.report[group].values()))
+
+    def test_call_targets_and_uart_strings_are_tied_to_pinned_bytes(self):
+        calls = {row['label']: row for row in self.report['verified_thumb_bl_calls']}
+        self.assertEqual(calls['belfield_device_info']['target'], '0x000aa324')
+        self.assertEqual(calls['internal_b2p_product_id_send']['target'], '0x000ad40c')
+        self.assertEqual(calls['b2p_product_id_dispatch']['target'], '0x08008cec')
+        self.assertEqual(calls['rear_port_mode_four_flag']['target'], '0x0803751c')
+        self.assertEqual(self.report['rear_port_state_handlers'][4],
+                         {'state': 5, 'target': '0x080172e2'})
+        self.assertIn('debug uart', [row['text'] for row in self.report['uart_string_sites']])
+        self.assertFalse(self.report['uart_over_current_usb_verified'])
 
 
 if __name__ == '__main__':

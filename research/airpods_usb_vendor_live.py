@@ -115,7 +115,7 @@ def catalog_rows():
     return rows
 
 
-def parse_control(spec, out_hex=None, allow_out=False):
+def parse_control(spec, out_hex=None, allow_out=False, authorized=False):
     """Five colon-separated fields; first four hex, length decimal."""
     parts = spec.split(':')
     if len(parts) != 5:
@@ -127,14 +127,15 @@ def parse_control(spec, out_hex=None, allow_out=False):
         raise ValueError('Invalid control request') from error
     if not 0 <= typ <= 255 or not 0 <= request <= 255 or not 0 <= value <= 65535 or not 0 <= index <= 65535:
         raise ValueError('Request field out of range')
-    if not 0 <= length <= 256:
-        raise ValueError('Length must be 0..256 bytes')
+    maximum = 65535 if authorized else 256
+    if not 0 <= length <= maximum:
+        raise ValueError(f'Length must be 0..{maximum} bytes')
     if typ & 0x80:
-        if out_hex is not None or length == 0:
-            raise ValueError('IN request needs positive length and no OUT data')
+        if out_hex is not None or (length == 0 and not authorized):
+            raise ValueError('IN request needs positive length and no OUT data in standard mode')
     else:
-        if not allow_out:
-            raise ValueError('OUT request requires --allow-out')
+        if not (allow_out or authorized):
+            raise ValueError('OUT request requires --allow-out or --authorized')
         try:
             payload = bytes.fromhex(out_hex or '')
         except ValueError as error:
@@ -144,7 +145,8 @@ def parse_control(spec, out_hex=None, allow_out=False):
     return ('raw_control', 'raw', typ, request, value, index, length)
 
 
-def select_requests(profile, names, control, out_hex=None, allow_out=False):
+def select_requests(profile, names, control, out_hex=None, allow_out=False,
+                    authorized=False):
     by_name = {row[0]: row for row in CATALOG}
     if names:
         unknown = set(names) - by_name.keys()
@@ -156,10 +158,10 @@ def select_requests(profile, names, control, out_hex=None, allow_out=False):
                                       if row[2] & 0x80 and (profile == 'all' or row[1] == profile)
                                       and (profile != 'vendor' or row[0] != 'vendor_os_6_stall')])
     if control:
-        chosen.append(parse_control(control, out_hex, allow_out))
+        chosen.append(parse_control(control, out_hex, allow_out, authorized))
     if any(not row[2] & 0x80 for row in chosen):
-        if not allow_out or len(chosen) != 1 or sum(not row[2] & 0x80 for row in chosen) != 1:
-            raise ValueError('Select exactly one OUT request with --allow-out')
+        if not (allow_out or authorized) or len(chosen) != 1:
+            raise ValueError('Select one OUT request with --allow-out or --authorized')
         expected = chosen[0][6]
         try:
             payload = bytes.fromhex(out_hex or '')
@@ -170,6 +172,18 @@ def select_requests(profile, names, control, out_hex=None, allow_out=False):
     elif out_hex is not None or allow_out:
         raise ValueError('--out-hex and --allow-out require an OUT request')
     return chosen
+
+
+def validate_device_safety(requests):
+    """Keep host enumeration intact; raw vendor/class transfers remain explicit."""
+    disruptive = {5: 'SET_ADDRESS', 7: 'SET_DESCRIPTOR',
+                  9: 'SET_CONFIGURATION', 11: 'SET_INTERFACE'}
+    for name, group, typ, request, value, index, length in requests:
+        standard_out = not typ & 0x80 and not typ & 0x60
+        if standard_out and request in disruptive:
+            raise ValueError(disruptive[request] + ' is withheld to preserve USB enumeration')
+        if standard_out and request == 3 and value == 2 and typ & 0x1f == 0:
+            raise ValueError('USB test mode is withheld to preserve device access')
 
 
 def find_device():
@@ -216,20 +230,29 @@ def check_output(raw_output):
         raise ValueError('Raw output directory must be root-owned and private (0700)')
 
 
-def probe(raw_output, requests=None, out_hex=None, timeout_ms=350, repeat=1, interval_ms=0):
+def probe(raw_output, requests=None, out_hex=None, timeout_ms=350, repeat=1,
+          interval_ms=0, authorized=False):
     check_output(raw_output)
     if requests is None:
         requests = select_requests('vendor', [], None)
-    if not 100 <= timeout_ms <= 1000 or not 1 <= repeat <= 100 or not 0 <= interval_ms <= 10000:
-        raise ValueError('Use timeout 100..1000 ms, repeat 1..100, interval 0..10000 ms')
+    timeout_limit = (1, 30000) if authorized else (100, 1000)
+    repeat_limit = 1000 if authorized else 100
+    interval_limit = 60000 if authorized else 10000
+    if not timeout_limit[0] <= timeout_ms <= timeout_limit[1] or not 1 <= repeat <= repeat_limit or not 0 <= interval_ms <= interval_limit:
+        raise ValueError(f'Use timeout {timeout_limit[0]}..{timeout_limit[1]} ms, '
+                         f'repeat 1..{repeat_limit}, interval 0..{interval_limit} ms')
     if not requests or len(requests) > 16:
         raise ValueError('Select 1..16 requests')
+    if any(row[6] > (65535 if authorized else 256) for row in requests):
+        raise ValueError('Request length exceeds mode limit')
+    validate_device_safety(requests)
     payload = bytes.fromhex(out_hex or '')
     device, interface, driver = find_device()
     record = device_record(device, private=True)
     node = '/dev/bus/usb/{:03d}/{:03d}'.format(record['busnum'], record['devnum'])
     raw = {'schema': 2, 'host': socket.gethostname(), 'device': record,
            'timeout_ms': timeout_ms, 'repeat': repeat, 'interval_ms': interval_ms,
+           'authorized': authorized,
            'rows': [], 'rebound': False}
     fd, detached = None, False
 
@@ -291,6 +314,7 @@ def probe(raw_output, requests=None, out_hex=None, timeout_ms=350, repeat=1, int
             'wValue', 'wIndex', 'wLength',
             'returned_bytes', 'sha256', 'matches_offline', 'errno', 'elapsed_ms')
     return {'schema': 2, 'usb_id': '05ac:1109', 'rebound': raw['rebound'],
+            'authorized': authorized,
             'requests': [{key: row[key] for key in keys if key in row} for row in raw['rows']],
             'private_raw_journal_host': raw['host'],
             'private_raw_journal_path': str(raw_output),
@@ -313,6 +337,8 @@ def main():
                         help='Append one raw control request; first four fields hex, length decimal')
     parser.add_argument('--out-hex', help='Payload bytes for an OUT control request')
     parser.add_argument('--allow-out', action='store_true', help='Explicitly enable one OUT request')
+    parser.add_argument('--authorized', action='store_true',
+                        help='Direct raw mode: OUT without --allow-out and full USB wLength range')
     parser.add_argument('--timeout-ms', type=int, default=350)
     parser.add_argument('--repeat', type=int, default=1, help='Repeat selected requests up to 100 times')
     parser.add_argument('--interval-ms', type=int, default=0, help='Delay between repeats, up to 10000 ms')
@@ -335,9 +361,10 @@ def main():
             if not args.raw_output:
                 parser.error('Use --raw-output for a capture, or --status/--catalog/--view/--list-journals')
             requests = select_requests(args.profile, args.select, args.control,
-                                       args.out_hex, args.allow_out)
+                                       args.out_hex, args.allow_out, args.authorized)
             result = probe(args.raw_output, requests, args.out_hex,
-                           args.timeout_ms, args.repeat, args.interval_ms)
+                           args.timeout_ms, args.repeat, args.interval_ms,
+                           args.authorized)
     except (OSError, ValueError, RuntimeError) as error:
         parser.exit(2, f'{error}\n')
     print(json.dumps(result, indent=2))

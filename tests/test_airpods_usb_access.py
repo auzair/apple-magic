@@ -7,7 +7,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'research'))
-from airpods_usb_access import analyze, analyze_sweep
+from airpods_usb_access import analyze, analyze_sweep, inspect_image, trace_vendor
 
 
 class USBAccessTests(unittest.TestCase):
@@ -18,6 +18,16 @@ class USBAccessTests(unittest.TestCase):
     def test_sweep_rejects_unknown_firmware(self):
         with self.assertRaisesRegex(ValueError, 'Unknown ioe1'):
             analyze_sweep(b'wrong build')
+
+    def test_unknown_image_can_be_inspected_without_semantic_claims(self):
+        with self.assertRaisesRegex(ValueError, 'provide --offset'):
+            inspect_image(b'0123456789')
+        report = inspect_image(b'0123456789', offset=2, length=3)
+        self.assertFalse(report['known_6f25'])
+        self.assertEqual(report['hex'], b'234'.hex())
+        self.assertNotIn('known_layout', report)
+        with self.assertRaisesRegex(ValueError, 'Unknown ioe1'):
+            trace_vendor(b'0123456789', 0xc0, 0x41, 0, 4, 40)
 
 
 @unittest.skipUnless(os.environ.get('AIRPODS_FIRMWARE_DIR'),
@@ -57,6 +67,11 @@ class USBAccessFirmwareTests(unittest.TestCase):
         descriptor = next(r['hex'] for r in live['requests']
                           if r['name'] == 'hid_report_descriptor')
         self.assertEqual(sweep['hid_report_descriptor']['hex'], descriptor)
+        self.assertFalse(sweep['intercepts'])
+        inspected = inspect_image(image)
+        self.assertTrue(inspected['known_6f25'])
+        self.assertEqual(inspected['known_layout']['hid_descriptor_hex'], descriptor)
+        self.assertEqual(inspect_image(image, offset=0x080359e8)['hex'], inspected['hex'])
 
 
 if __name__ == '__main__':

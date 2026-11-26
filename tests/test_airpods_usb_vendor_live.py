@@ -1,7 +1,10 @@
 """Offline checks for the live USB control CLI; no headset I/O."""
 import importlib.util
+import os
 from pathlib import Path
+import tempfile
 import unittest
+from unittest import mock
 
 
 PATH = Path(__file__).resolve().parents[1] / 'research' / 'airpods_usb_vendor_live.py'
@@ -36,7 +39,7 @@ class ControlSelectionTests(unittest.TestCase):
     def test_out_requires_explicit_single_selection(self):
         with self.assertRaisesRegex(ValueError, 'allow-out'):
             live.select_requests('vendor', ['vendor_os_4_out'], None)
-        with self.assertRaisesRegex(ValueError, 'exactly one'):
+        with self.assertRaisesRegex(ValueError, 'one OUT request'):
             live.select_requests('vendor', ['vendor_os_4_out', 'vendor_os_5_out'],
                                  None, allow_out=True)
         self.assertEqual(live.select_requests('vendor', ['vendor_os_4_out'],
@@ -53,6 +56,27 @@ class ControlSelectionTests(unittest.TestCase):
         self.assertEqual(live.select_requests('vendor', [], '21:09:0201:0:2',
                                                '01 02', True)[0][6], 2)
 
+    def test_authorized_raw_bypasses_software_direction_and_length_limits(self):
+        with self.assertRaisesRegex(ValueError, 'Length'):
+            live.parse_control('c0:41:0:4:4096')
+        self.assertEqual(live.parse_control('c0:41:0:4:4096', authorized=True)[6], 4096)
+        self.assertEqual(live.parse_control('c0:41:0:4:0', authorized=True)[6], 0)
+        self.assertEqual(live.select_requests('vendor', [], '40:41:0:4:0',
+                                               authorized=True)[0][2], 0x40)
+        with self.assertRaisesRegex(ValueError, '65535'):
+            live.parse_control('c0:41:0:4:65536', authorized=True)
+
+    def test_authorized_mode_keeps_device_enumeration_controls_intact(self):
+        for setup, name in (('00:05:0:0:0', 'SET_ADDRESS'),
+                            ('00:07:0:0:0', 'SET_DESCRIPTOR'),
+                            ('00:09:0:0:0', 'SET_CONFIGURATION'),
+                            ('01:0b:0:0:0', 'SET_INTERFACE'),
+                            ('00:03:2:100:0', 'test mode')):
+            with self.subTest(setup=setup):
+                selected = live.select_requests('vendor', [], setup, authorized=True)
+                with self.assertRaisesRegex(ValueError, name):
+                    live.validate_device_safety(selected)
+
     def test_invalid_input_rejected(self):
         for spec in ('c0:41:0:4:0', 'c0:41:0:4:257', '100:41:0:4:40',
                      'c0:41:0:4', 'c0:41:0:4:40:1'):
@@ -60,6 +84,38 @@ class ControlSelectionTests(unittest.TestCase):
                 live.parse_control(spec)
         with self.assertRaisesRegex(ValueError, 'Unknown request'):
             live.select_requests('vendor', ['missing'], None)
+
+    def test_usb_error_still_rebinds_and_saves_private_journal(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            device = root / '1-1'
+            interface = root / '1-1:1.0'
+            driver = root / 'usbhid'
+            for path in (device, interface, driver):
+                path.mkdir()
+            for name, value in (('bcdDevice', '9b0f'), ('bNumInterfaces', '1'),
+                                ('busnum', '1'), ('devnum', '2')):
+                (device / name).write_text(value)
+            (interface / 'driver').symlink_to(driver)
+            output = root / 'capture.json'
+            real_open = os.open
+
+            def open_usb_or_file(path, flags, mode=0o777):
+                if str(path).startswith('/dev/bus/usb/'):
+                    return real_open('/dev/null', flags, mode)
+                return real_open(path, flags, mode)
+
+            request = live.select_requests('vendor', [], 'c0:41:0:4:40')
+            with mock.patch.object(live, 'check_output'), \
+                    mock.patch.object(live, 'find_device', return_value=(device, interface, driver)), \
+                    mock.patch.object(live.os, 'open', side_effect=open_usb_or_file), \
+                    mock.patch.object(live.fcntl, 'ioctl', side_effect=OSError(32, 'Pipe stalled')):
+                summary = live.probe(output, request)
+            self.assertTrue(summary['rebound'])
+            self.assertEqual(summary['requests'][0]['errno'], 32)
+            self.assertEqual((driver / 'bind').read_text(), interface.name)
+            self.assertTrue(output.exists())
+            self.assertEqual(output.stat().st_mode & 0o777, 0o600)
 
 
 if __name__ == '__main__':

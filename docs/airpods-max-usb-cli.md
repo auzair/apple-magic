@@ -57,8 +57,11 @@ are stored in Git.
 
 ## Explicit OUT and arbitrary control requests
 
-`send` selects exactly one **named OUT** case. `control` accepts any
-endpoint-zero setup packet within the tool's 256-byte limit. The five fields
+`send` selects exactly one **named OUT** case. `control` accepts an
+endpoint-zero setup packet. Standard mode caps `wLength` at 256 bytes.
+`--authorized` accepts the USB setup field's full 0–65535 byte range and
+allows an explicitly specified OUT request without a second `--allow-out`
+flag. The five fields
 are `bmRequestType:bRequest:wValue:wIndex:wLength`; the first four are hex,
 and the byte count is decimal. The high bit of `bmRequestType` marks IN.
 
@@ -74,10 +77,23 @@ sudo python3 research/airpods_usb.py control 40:41:0:4:0 --allow-out
 # Binary OUT payloads can be read from a local file to avoid shell history.
 sudo python3 research/airpods_usb.py control 21:09:0201:0:2 \
   --data-file /path/to/two-byte-payload.bin --allow-out
+
+# Direct authorized mode; this example is a read and was not sent live.
+sudo python3 research/airpods_usb.py control c0:41:0:4:4096 --authorized
 ```
 
 The CLI checks that the payload length equals `wLength`, never batches an
 OUT request with another request, and never repeats OUT via `monitor`.
+Authorized mode permits per-request timeouts from 1 to 30000 ms and up to
+1000 active IN monitor samples. It still targets exactly one `05ac:1109`
+headset, logs privately, and rebinds `usbhid` after each capture. It does
+not issue USB reset or firmware flashing ioctls. To preserve enumeration,
+it also withholds standard `SET_ADDRESS`, `SET_CONFIGURATION`,
+`SET_INTERFACE`, `SET_DESCRIPTOR`, and USB electrical test mode even in
+authorized mode. **An arbitrary vendor or class OUT request
+can still change headset state; no software mode can guarantee that an
+unknown vendor command is harmless.** We validated authorized mode's parser
+and request selection offline, without sending an OUT request to the unit.
 An OUT request can change device state, including when its data length is
 zero. The named power case uses **synthetic offline values** and is not a
 recommended setting. The arbitrary control interface exposes USB setup
@@ -86,20 +102,28 @@ messages accessible over the current HID configuration.
 
 ## Additional 6F25 firmware analysis
 
-The offline [sweep result](../validation/airpods-usb-vendor-sweep-6F25-20261126.json)
+The current [static sweep](../validation/airpods-usb-static-sweep-6F25-20261126.json)
 is reproducible with the unmodified `ioe1.bin` SHA-256
 `633419aca1687a4dacbcdde948daa2613845fd0782af222a6160cd62b5f1e05b`.
-The sweep executes the original callback at `0x080359e8` and intercepts
-hardware responses/events. It requires Unicorn only for this offline command:
+The CLI reads firmware bytes and reconstructs the already traced branches
+at `0x080359e8` and `0x0801aa9c`. It does not execute firmware or install
+emulator hooks. A raw byte inspection also works on an unknown image when
+an offset is supplied; it makes no 6F25 semantic claim for that image.
 
 ```sh
-python3 -m venv /tmp/airpods-usb-audit
-/tmp/airpods-usb-audit/bin/pip install unicorn==2.1.4
-/tmp/airpods-usb-audit/bin/python research/airpods_usb.py firmware audit \
+python3 research/airpods_usb.py firmware inspect /path/to/6F25/ioe1.bin
+python3 research/airpods_usb.py firmware audit \
   /path/to/6F25/ioe1.bin --sweep
+python3 research/airpods_usb.py firmware inspect /path/to/other/ioe1.bin \
+  --offset 0x339e8 --length 128
 ```
 
-The sweep covered all 256 `bRequest` values for `bmRequestType=0x40` and
+`--disassemble` optionally decodes the byte window with Capstone; otherwise
+firmware inspection needs no extra Python package. The earlier
+[intercepted emulation result](../validation/airpods-usb-vendor-sweep-6F25-20261126.json)
+is retained as historical evidence, not run by the current CLI.
+
+The static reconstruction enumerates all 256 `bRequest` values for `bmRequestType=0x40` and
 `0xc0` at `wIndex=4`, plus all 256 `wIndex` values for `bRequest=0x41` in
 both directions. It also tested 18 response lengths and seven cached power
 transitions. Within this callback, only codes `0x40` and `0x41` reached
@@ -125,7 +149,7 @@ that Input report 1 can be retrieved through GET_REPORT; the live request
 timed out. This static match and the single live HID interface do not expose
 USB Audio Class or a direct USB PCM path.
 
-The sweep is selected-function emulation, not an exhaustive image-wide
+This is pinned branch reconstruction, not an exhaustive image-wide
 command inventory or a complete USB stack. No OUT request, reset, flash
 change, or USB audio experiment was performed for this update.
 
@@ -152,3 +176,20 @@ Two additional **IN-only** controls tested setup fields directly:
 Both transfers completed with the HID driver rebound. This validates these
 two specific read requests on the current headset; it does not establish
 general behavior for other values, directions, or firmware builds.
+
+After authorized mode was added, the [sanitized authorized read](../validation/airpods-usb-authorized-live-20261126.json)
+requested 512 bytes from `c0:41:0:4`; the headset returned the known 40-byte
+table with the same SHA-256 hash. `usbhid` rebound and the device still
+enumerated as `05ac:1109` with one HID interface. No authorized OUT request
+was sent during validation.
+
+## Controlled USB audio test
+
+The [`audio` commands](airpods-max-lightning-digital-audio-test.md) inspect the
+current USB interface and PipeWire sinks, create a quiet PCM test file, and
+permit playback only when a matching A2096 USB AudioStreaming OUT endpoint
+and USB sink exist. The current HID-only Lightning connection fails that
+gate, so it does not send PCM or play through another audio path.
+The [USB, AUX, and UART trace](airpods-max-usb-aux-uart-flow-20261126.md)
+maps the current cable, working analog-input cable, and diagnostic serial
+lead to their separate firmware branches.

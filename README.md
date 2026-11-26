@@ -1,7 +1,10 @@
 # apple-magic
 
 For AirPods Max Lightning USB research, see the
-[USB CLI and firmware audit](docs/airpods-max-usb-cli.md).
+[USB CLI and firmware audit](docs/airpods-max-usb-cli.md) and the
+[controlled digital audio test](docs/airpods-max-lightning-digital-audio-test.md).
+The [USB, AUX, and UART flow](docs/airpods-max-usb-aux-uart-flow-20261126.md)
+maps the separate Lightning routes.
 
 Read and configure Lightning-connected Apple Magic devices from Linux using
 HID feature reports. Supports the Magic Keyboard A1644 (`05ac:0267`) and

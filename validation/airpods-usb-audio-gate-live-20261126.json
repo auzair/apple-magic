@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "observed_at_utc": "2026-11-26T19:31:20Z",
+  "host": "Dora",
+  "device": "AirPods Max A2096",
+  "usb_id": "05ac:1109",
+  "usb_interfaces": [
+    {
+      "class": "03",
+      "subclass": "00",
+      "alternate": "0",
+      "endpoints": [
+        {"address": "0x02", "type": "Interrupt"},
+        {"address": "0x82", "type": "Interrupt"}
+      ]
+    }
+  ],
+  "usb_audio_streaming_interfaces": [],
+  "matching_usb_audio_sinks": [],
+  "bluetooth_aac_sink_observed_separately": true,
+  "usb_audio_ready": false,
+  "tone": {
+    "sample_rate_hz": 48000,
+    "channels": 2,
+    "duration_seconds": 2.0,
+    "frequency_hz": 1000.0,
+    "requested_peak_dbfs": -30.0,
+    "measured_peak_dbfs": -30.002,
+    "measured_rms_dbfs": -33.158,
+    "source_headroom_db": 30.002,
+    "clipped_samples": 0,
+    "pcm_sha256": "d03468112d13cfdea4c2386aba571b5af7595092013645ddd5c356e973f6c005",
+    "wav_sha256": "de5e9a6d84ff72ddc311a7be86c7bf457c0a5acdd7325011f923dd716e6c9496",
+    "wav_mode": "0600"
+  },
+  "playback_attempt": {
+    "target": "nonexistent_usb_sink",
+    "exit_status": 2,
+    "reason": "No matching A2096 USB AudioStreaming interface and USB audio sink; no playback",
+    "audio_played": false
+  },
+  "usb_control_write_sent": false,
+  "raw_serial_or_bluetooth_address_included": false
+}

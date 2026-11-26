@@ -39,6 +39,15 @@ class USBCLITests(unittest.TestCase):
         self.assertEqual(error.exception.code, 2)
         probe.assert_not_called()
 
+    def test_authorized_out_goes_directly_to_one_control_transfer(self):
+        summary = {'usb_id': '05ac:1109', 'rebound': True, 'requests': [],
+                   'private_raw_journal_host': 'test', 'private_raw_journal_path': '/tmp/test'}
+        with mock.patch.object(low, 'probe', return_value=summary) as probe, \
+                redirect_stdout(StringIO()):
+            cli.main(['control', '40:41:0:4:0', '--authorized', '--json'])
+        self.assertTrue(probe.call_args.kwargs['authorized'])
+        self.assertEqual(probe.call_args.args[1][0][2], 0x40)
+
     def test_read_defaults_to_two_verified_in_requests(self):
         expected = {'usb_id': '05ac:1109', 'rebound': True, 'requests': [],
                     'private_raw_journal_host': 'test', 'private_raw_journal_path': '/tmp/test'}

@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "checked_on": "2026-11-26",
+  "host": "dora",
+  "usb_id": "05ac:1109",
+  "mode": "authorized raw IN",
+  "rebound": true,
+  "out_requests_sent": 0,
+  "request": {
+    "name": "raw_control",
+    "direction": "IN",
+    "bmRequestType": "0xc0",
+    "bRequest": "0x41",
+    "wValue": 0,
+    "wIndex": 4,
+    "wLength": 512,
+    "returned_bytes": 40,
+    "sha256": "d0c6e8140b20354828eee3016fc20c6721e09209a6446eca974cdbed612dfabe"
+  },
+  "raw_journal": "root-only on Dora; path and raw bytes omitted"
+}

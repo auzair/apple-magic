@@ -52,29 +52,27 @@ active monitoring, and the later live read sweep.
 The [new USB CLI](airpods-max-usb-cli.md) adds request descriptions and an
 offline sweep of all vendor request codes and descriptor indices.
 
-## Reproduce the vendor callback audit
+## Firmware audit provenance and current reproduction
 
-The [analyzer](../research/airpods_usb_access.py) accepts only the 6F25
-`ioe1.bin` SHA-256
+The original [seven-case result](../validation/airpods-usb-vendor-audit-6F25-20261126.json)
+was obtained in an offline emulator with intercepted USB and event calls.
+That historical result remains labeled as such; it was never sent live.
+The current [analyzer](../research/airpods_usb_access.py) no longer executes
+firmware or installs hooks. It reads the pinned 6F25 image, extracts the
+static descriptor tables and relevant code bytes, and reconstructs the
+reviewed branches. The known-build analysis requires `ioe1.bin` SHA-256
 `633419aca1687a4dacbcdde948daa2613845fd0782af222a6160cd62b5f1e05b`.
-It executes the original callback `0x080359e8` with synthetic USB setup
-packets. Calls that would touch USB hardware or post an event are recorded
-and intercepted. The tested requests were **not sent to the headset**.
-This is selected-function execution with initialized data, not an entire
-USB stack or boot sequence.
 
 ```sh
-python3 -m venv /tmp/airpods-usb-access
-/tmp/airpods-usb-access/bin/pip install unicorn==2.1.4
-/tmp/airpods-usb-access/bin/python research/airpods_usb_access.py /path/to/6F25/ioe1.bin
-AIRPODS_FIRMWARE_DIR=/path/to/6F25/components \
-  /tmp/airpods-usb-access/bin/python -m unittest discover -s tests -v
+python3 research/airpods_usb.py firmware inspect /path/to/6F25/ioe1.bin
+python3 research/airpods_usb.py firmware audit /path/to/6F25/ioe1.bin --sweep
 ```
 
-The [sanitized result](../validation/airpods-usb-vendor-audit-6F25-20261126.json)
-records seven cases. Firmware binaries and owner identifiers are not
-included. The original public asset and component hash are documented in
-the [firmware manifest](../validation/airpods-firmware-6F25-analysis.json).
+The [new static result](../validation/airpods-usb-static-sweep-6F25-20261126.json)
+is a reconstruction, not a second execution of the original callback.
+Firmware binaries and owner identifiers are excluded. The original public
+asset and component hash are in the
+[firmware manifest](../validation/airpods-firmware-6F25-analysis.json).
 
 ## Complete seven-case vendor callback audit
 
@@ -97,7 +95,8 @@ The callback recognizes request codes `0x40` and `0x41` in this branch;
 The `0x40` power values are **synthetic audit inputs**, not prescribed
 settings. The CLI's `--catalog` exposes all seven with exact setup fields
 and offline outcomes. Its default sends only the two verified IN cases;
-an OUT case requires an explicit selection and `--allow-out`. Common USB
+an OUT case requires an explicit selection and either `--allow-out` or
+`--authorized`. Common USB
 and HID reads in that catalog are additional live probes, not part of this
 seven-case callback audit.
 

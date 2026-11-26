@@ -2,8 +2,8 @@
 """AirPods Max A2096 Lightning USB control research CLI.
 
 Live requests use the matching 05ac:1109 USB device and restore its usbhid
-driver. Captures have private local journals. Firmware audit is offline and
-requires the user's unmodified 6F25 ioe1.bin and the optional Unicorn package.
+driver. Captures have private local journals. Firmware inspection reads bytes
+and reconstructs known branches statically, without firmware execution.
 """
 import argparse
 from datetime import datetime, timezone
@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 import secrets
 import socket
+import subprocess
 
 import airpods_usb_vendor_live as usb
 
@@ -26,8 +27,11 @@ EXAMPLES = '''Examples on Dora:
   sudo python3 research/airpods_usb.py control c0:41:0:4:40
   sudo python3 research/airpods_usb.py journals list
   sudo python3 research/airpods_usb.py journals show FILE --raw
+  python3 research/airpods_usb.py audio check
+  python3 research/airpods_usb.py audio prepare /tmp/airpods-test-tone.wav
 
-Offline on a host with Unicorn and an unmodified 6F25 ioe1.bin:
+Offline with an unmodified 6F25 ioe1.bin:
+  python3 research/airpods_usb.py firmware inspect /path/to/ioe1.bin
   python3 research/airpods_usb.py firmware audit /path/to/ioe1.bin --sweep
 '''
 
@@ -82,8 +86,9 @@ def selected_reads(group, names):
 def payload_hex(args):
     if getattr(args, 'data_file', None):
         path = args.data_file
-        if not path.is_file() or path.is_symlink() or path.stat().st_size > 256:
-            raise ValueError('Data file must be a regular file of at most 256 bytes')
+        maximum = 65535 if getattr(args, 'authorized', False) else 256
+        if not path.is_file() or path.is_symlink() or path.stat().st_size > maximum:
+            raise ValueError(f'Data file must be a regular file of at most {maximum} bytes')
         return path.read_bytes().hex()
     return getattr(args, 'data_hex', None)
 
@@ -112,6 +117,7 @@ def journal_summary(raw, path):
                      wValue=0) for row in rows]
     return dict(schema=raw.get('schema'), usb_id='05ac:1109',
                 rebound=raw.get('rebound'),
+                authorized=raw.get('authorized', False),
                 private_raw_journal_host=raw.get('host') or socket.gethostname(),
                 private_raw_journal_path=str(path),
                 requests=[{key: row[key] for key in keys if key in row}
@@ -120,14 +126,14 @@ def journal_summary(raw, path):
 
 def firmware_lines(report, sweep):
     if not sweep:
-        lines = [f"Offline {report['build']} vendor callback audit: "
-                 f"{len(report['requests'])} selected cases; no device I/O"]
+        lines = [f"Static {report['build']} vendor branch reconstruction: "
+                 f"{len(report['requests'])} selected cases; no device I/O or hooks"]
         for row in report['requests']:
             actions = ', '.join(call['action'] for call in row['calls'])
             lines.append(f"{row['bmRequestType']}/{row['bRequest']} "
                          f"v={row['wValue']} i={row['wIndex']} n={row['wLength']}: {actions}")
         return '\n'.join(lines)
-    lines = ['Offline 6F25 sweep; no device I/O',
+    lines = ['Static 6F25 branch sweep; no device I/O or hooks',
              f"HID report descriptor at {report['hid_report_descriptor']['flash_address']}: "
              'report ID 1, 64-byte Input payload, no Feature or Output reports']
     for row in report['code_scan']:
@@ -166,16 +172,23 @@ def build_parser():
         cmd.add_argument('--group', choices=('verified', 'vendor', 'usb', 'hid', 'all'),
                          default='verified', help='Read group when no names are provided')
         cmd.add_argument('--journal', type=Path, help='New private absolute JSON path; generated if omitted')
-        cmd.add_argument('--timeout-ms', type=int, default=350, help='Per request, 100..1000')
+        cmd.add_argument('--timeout-ms', type=int, default=350,
+                         help='Per request, 100..1000; authorized 1..30000')
+        cmd.add_argument('--authorized', action='store_true',
+                         help='Extend timeout and monitor bounds for direct IN requests')
         cmd.add_argument('--json', action='store_true', help='Print sanitized machine-readable summary')
         if name == 'monitor':
-            cmd.add_argument('--samples', type=int, default=10, help='Number of sweeps, 1..100')
+            cmd.add_argument('--samples', type=int, default=10,
+                             help='Number of sweeps, 1..100; authorized 1..1000')
             cmd.add_argument('--interval-ms', type=int, default=1000,
-                             help='Delay between sweeps, 0..10000')
+                             help='Delay between sweeps, 0..10000; authorized 0..60000')
 
     send = commands.add_parser('send', help='Send one named OUT audit case, explicitly enabled')
     send.add_argument('name', help='Named OUT request from the catalog')
-    send.add_argument('--allow-out', action='store_true', help='Required to send the OUT request')
+    send.add_argument('--allow-out', action='store_true',
+                      help='Enable the OUT request in standard mode')
+    send.add_argument('--authorized', action='store_true',
+                      help='Direct mode: bypass --allow-out and 256-byte software limit')
     send.add_argument('--journal', type=Path)
     send.add_argument('--timeout-ms', type=int, default=350)
     send.add_argument('--json', action='store_true')
@@ -185,7 +198,10 @@ def build_parser():
 
     control = commands.add_parser('control', help='Send one arbitrary endpoint-zero setup packet')
     control.add_argument('setup', help='TYPE:REQ:VALUE:INDEX:LENGTH (hex:hex:hex:hex:decimal)')
-    control.add_argument('--allow-out', action='store_true', help='Required if TYPE indicates OUT')
+    control.add_argument('--allow-out', action='store_true',
+                         help='Enable an OUT request in standard mode')
+    control.add_argument('--authorized', action='store_true',
+                         help='Direct mode: allow OUT and full USB wLength range')
     control.add_argument('--journal', type=Path)
     control.add_argument('--timeout-ms', type=int, default=350)
     control.add_argument('--json', action='store_true')
@@ -202,12 +218,30 @@ def build_parser():
     show.add_argument('--raw', action='store_true', help='Print the full unsanitized local journal')
     show.add_argument('--json', action='store_true')
 
-    firmware = commands.add_parser('firmware', help='Offline, hash-pinned 6F25 firmware analysis')
+    firmware = commands.add_parser('firmware', help='Offline static firmware inspection; no hooks')
     firmware_commands = firmware.add_subparsers(dest='firmware_command', required=True)
-    audit = firmware_commands.add_parser('audit', help='Run selected callback cases or exhaustive field sweeps')
+    inspect = firmware_commands.add_parser('inspect', help='Read image bytes and optional Thumb disassembly')
+    inspect.add_argument('image', type=Path, help='ioe1.bin; unknown builds return raw bytes only')
+    inspect.add_argument('--offset', type=lambda value: int(value, 0),
+                         help='Image file offset (hex or decimal); required for unknown builds')
+    inspect.add_argument('--length', type=int, default=128, help='Byte window length')
+    inspect.add_argument('--disassemble', action='store_true', help='Decode Thumb; requires capstone')
+    inspect.add_argument('--json', action='store_true')
+    audit = firmware_commands.add_parser('audit', help='Reconstruct pinned 6F25 vendor branches statically')
     audit.add_argument('image', type=Path, help='Unmodified 6F25 ioe1.bin')
-    audit.add_argument('--sweep', action='store_true', help='All 256 vendor codes and 0x41 indices')
+    audit.add_argument('--sweep', action='store_true', help='Enumerate all 256 vendor codes and 0x41 indices')
     audit.add_argument('--json', action='store_true')
+
+    audio = commands.add_parser('audio', help='Gate controlled PCM playback on real USB audio')
+    audio_commands = audio.add_subparsers(dest='audio_command', required=True)
+    check = audio_commands.add_parser('check', help='Inspect A2096 USB endpoints and matching audio sinks')
+    check.add_argument('--json', action='store_true')
+    prepare = audio_commands.add_parser('prepare', help='Create a -30 dBFS 1 kHz test WAV; no playback')
+    prepare.add_argument('path', type=Path, help='New WAV filename; existing files are not overwritten')
+    prepare.add_argument('--json', action='store_true')
+    play = audio_commands.add_parser('play', help='Play only via a verified A2096 USB audio sink')
+    play.add_argument('--target', required=True, help='Exact PipeWire USB sink name')
+    play.add_argument('--json', action='store_true')
     return parser
 
 
@@ -247,7 +281,8 @@ def main(argv=None):
             repeat = args.samples if args.command == 'monitor' else 1
             interval = args.interval_ms if args.command == 'monitor' else 0
             result = usb.probe(journal_path(args.journal), rows, timeout_ms=args.timeout_ms,
-                               repeat=repeat, interval_ms=interval)
+                               repeat=repeat, interval_ms=interval,
+                               authorized=args.authorized)
             output(result, args.json, capture_lines(result))
         elif args.command in ('send', 'control'):
             data = payload_hex(args)
@@ -257,10 +292,13 @@ def main(argv=None):
                     raise ValueError('Unknown named request: ' + args.name)
                 if by_name[args.name][2] & 0x80:
                     raise ValueError('Named request is IN; use read instead')
-                rows = usb.select_requests('vendor', [args.name], None, data, args.allow_out)
+                rows = usb.select_requests('vendor', [args.name], None, data,
+                                           args.allow_out, args.authorized)
             else:
-                rows = usb.select_requests('vendor', [], args.setup, data, args.allow_out)
-            result = usb.probe(journal_path(args.journal), rows, data, args.timeout_ms)
+                rows = usb.select_requests('vendor', [], args.setup, data,
+                                           args.allow_out, args.authorized)
+            result = usb.probe(journal_path(args.journal), rows, data, args.timeout_ms,
+                               authorized=args.authorized)
             output(result, args.json, capture_lines(result))
         elif args.command == 'journals':
             if os.geteuid() != 0:
@@ -278,9 +316,37 @@ def main(argv=None):
         elif args.command == 'firmware':
             import airpods_usb_access as audit
             image = args.image.read_bytes()
-            report = audit.analyze_sweep(image) if args.sweep else audit.analyze(image)
-            output(report, args.json, firmware_lines(report, args.sweep))
-    except (OSError, ValueError, RuntimeError, ImportError) as error:
+            if args.firmware_command == 'inspect':
+                report = audit.inspect_image(image, args.offset, args.length,
+                                             args.disassemble)
+                known = 'pinned 6F25' if report['known_6f25'] else 'unknown image'
+                detail = (f"Static {known}: SHA-256 {report['sha256']}\n"
+                          f"Offset {report['offset']}, {report['length']} bytes: {report['hex']}")
+                if report.get('disassembly'):
+                    detail += '\n' + '\n'.join(
+                        f"{row['address']}: {row['mnemonic']} {row['operands']}"
+                        for row in report['disassembly'])
+                output(report, args.json, detail)
+            else:
+                report = audit.analyze_sweep(image) if args.sweep else audit.analyze(image)
+                output(report, args.json, firmware_lines(report, args.sweep))
+        elif args.command == 'audio':
+            import airpods_usb_audio as audio
+            if args.audio_command == 'check':
+                report = audio.status()
+                detail = ('A2096 USB audio path ready' if report['ready'] else
+                          'No verified A2096 USB AudioStreaming OUT endpoint and sink; playback blocked')
+            elif args.audio_command == 'prepare':
+                report = audio.generate_tone(args.path)
+                detail = (f"Prepared {report['path']}: peak {report['measured_peak_dbfs']} dBFS, "
+                          f"RMS {report['measured_rms_dbfs']} dBFS, "
+                          f"source headroom {report['source_headroom_db']} dB")
+            else:
+                report = audio.play_verified(args.target)
+                detail = f"Played quiet 1 kHz tone through {report['target']}"
+            output(report, args.json, detail)
+    except (OSError, ValueError, RuntimeError, ImportError,
+            subprocess.SubprocessError) as error:
         parser.exit(2, f'{error}\n')
 
 

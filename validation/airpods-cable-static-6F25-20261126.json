@@ -1,0 +1,184 @@
+{
+  "schema": 2,
+  "build": "6F25",
+  "method": "static bytes; no execution or hooks",
+  "ioe1_sha256": "633419aca1687a4dacbcdde948daa2613845fd0782af222a6160cd62b5f1e05b",
+  "rkos_sha256": "09b9957a5b906d7dae62def086bd0422d926e655691096b118c0539e89ba3780",
+  "crc_table_verified_entries": 256,
+  "belfield_query_packet": {
+    "header_hex": "000200c00002",
+    "payload_hex": "01",
+    "crc_hex": "42fd",
+    "packet_hex": "000200c000020142fd"
+  },
+  "ioe1_code_sites": {
+    "cable_id": {
+      "address": "0x080183f6",
+      "length": 64,
+      "sha256": "a2a46a8d88dd1932f31896f085fcf3ee5eb6dcfdbaad1fa6429385170c1d8e3f"
+    },
+    "pin_route": {
+      "address": "0x08017920",
+      "length": 64,
+      "sha256": "899f889a95327b4033e51c92ca6c702df01a0e1acd322dc511e81e6339342eff"
+    },
+    "audio_identification": {
+      "address": "0x08008cec",
+      "length": 64,
+      "sha256": "4395f71dcdf0d3c6b8852b8c9597744af9d49f2d6a69d22ac311a480fe7b8220"
+    }
+  },
+  "rkos_code_sites": {
+    "device_info": {
+      "address": "0x000aa324",
+      "length": 64,
+      "sha256": "2c6ea8b9d073c4c03b41021d09b5e562893f92f30a2ff34bc37440190ca443b2"
+    },
+    "belfield_setup": {
+      "address": "0x000aa4a4",
+      "length": 64,
+      "sha256": "8d1dfa4ce78a30d84dceb2608d0c1b0a17df6b80d79b7edb8aa0bc4560460c5f"
+    }
+  },
+  "verified_thumb_bl_calls": [
+    {
+      "component": "ioe1",
+      "label": "rear_port_idbus_transaction",
+      "call_site": "0x08016eec",
+      "target": "0x08018654",
+      "instruction_hex": "01f0b2fb"
+    },
+    {
+      "component": "ioe1",
+      "label": "mikey_pin_route",
+      "call_site": "0x0801722a",
+      "target": "0x08017ade",
+      "instruction_hex": "00f058fc"
+    },
+    {
+      "component": "ioe1",
+      "label": "usb_pin_route",
+      "call_site": "0x080170a0",
+      "target": "0x08017ade",
+      "instruction_hex": "00f01dfd"
+    },
+    {
+      "component": "rkos",
+      "label": "belfield_device_info",
+      "call_site": "0x0009489e",
+      "target": "0x000aa324",
+      "instruction_hex": "15f041fd"
+    },
+    {
+      "component": "rkos",
+      "label": "belfield_mode_four_setup",
+      "call_site": "0x000948dc",
+      "target": "0x000aa4a4",
+      "instruction_hex": "15f0e2fd"
+    },
+    {
+      "component": "rkos",
+      "label": "internal_b2p_product_id_send",
+      "call_site": "0x0009547c",
+      "target": "0x000ad40c",
+      "instruction_hex": "17f0c6ff"
+    },
+    {
+      "component": "ioe1",
+      "label": "b2p_product_id_dispatch",
+      "call_site": "0x0801dabe",
+      "target": "0x08008cec",
+      "instruction_hex": "ebf715f9"
+    },
+    {
+      "component": "ioe1",
+      "label": "aux_mode_request",
+      "call_site": "0x08008d3a",
+      "target": "0x08008cc0",
+      "instruction_hex": "fff7c1ff"
+    },
+    {
+      "component": "ioe1",
+      "label": "rear_port_mode_four_route",
+      "call_site": "0x080172e8",
+      "target": "0x08017ade",
+      "instruction_hex": "00f0f9fb"
+    },
+    {
+      "component": "ioe1",
+      "label": "rear_port_mode_four_flag",
+      "call_site": "0x0801730e",
+      "target": "0x0803751c",
+      "instruction_hex": "20f005f9"
+    }
+  ],
+  "uart_string_sites": [
+    {
+      "component": "ioe1",
+      "file_offset": "0x66057",
+      "text": "transport:enum<uart|usb>(uart)"
+    },
+    {
+      "component": "ioe1",
+      "file_offset": "0x6623b",
+      "text": "usb serial"
+    },
+    {
+      "component": "ioe1",
+      "file_offset": "0x6625f",
+      "text": "debug uart"
+    },
+    {
+      "component": "rkos",
+      "file_offset": "0xd5c44",
+      "text": "UART0"
+    },
+    {
+      "component": "rkos",
+      "file_offset": "0xd5c4a",
+      "text": "UART1"
+    }
+  ],
+  "rear_port_state_handlers": [
+    {
+      "state": 1,
+      "target": "0x080170f8"
+    },
+    {
+      "state": 2,
+      "target": "0x08017206"
+    },
+    {
+      "state": 3,
+      "target": "0x08017228"
+    },
+    {
+      "state": 4,
+      "target": "0x080172a4"
+    },
+    {
+      "state": 5,
+      "target": "0x080172e2"
+    },
+    {
+      "state": 6,
+      "target": "0x08017316"
+    },
+    {
+      "state": 7,
+      "target": "0x0801732e"
+    },
+    {
+      "state": 8,
+      "target": "0x0801733a"
+    },
+    {
+      "state": 9,
+      "target": "0x08017348"
+    }
+  ],
+  "uart_over_current_usb_verified": false,
+  "historical_modeled_result": "validation/airpods-cable-emulation-6F25-20261126.json",
+  "actual_cable_id_captured": false,
+  "actual_audio_frames_captured": false
+}
