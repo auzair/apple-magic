@@ -4,15 +4,38 @@ Read and configure Lightning-connected Apple Magic devices from Linux using
 HID feature reports. Supports the Magic Keyboard A1644 (`05ac:0267`) and
 Magic Trackpad 2 (`05ac:0265`).
 
-The tool reads device identity and battery status, changes onboard device
-names and trackpad haptic feedback, and manages selected Linux keyboard and
-KDE trackpad preferences.
+The tool pairs both devices with a Linux Bluetooth host over the Lightning
+cable, reads device identity and battery status, changes onboard device names
+and trackpad haptic feedback, and manages Linux keyboard and KDE preferences.
 
-## Install
+## Portable download
 
-Requires Linux, Python 3, and the device connected by Lightning USB.
-Desktop trackpad settings additionally require a running KDE Plasma/KWin
-session and Python's `dbus` module.
+Download the ready-to-run Linux x86_64 bundle from the private
+[v0.2.0 release](https://github.com/auzair/apple-magic/releases/tag/v0.2.0).
+It includes Python; no Python packages need to be installed.
+
+```bash
+sha256sum --check --ignore-missing SHA256SUMS
+tar -xzf apple-magic-0.2.0-linux-x86_64.tar.gz
+cd apple-magic-0.2.0-linux-x86_64
+./apple-magic doctor
+sudo ./apple-magic pair all
+# Unplug the Lightning cables, leaving both devices switched on.
+sudo ./apple-magic connect all
+```
+
+The release also includes a small `apple-magic-0.2.0.pyz` for Linux hosts
+with Python 3.9+. See [portable deployment](docs/portable.md) for requirements,
+installation, checksums, and rebuilding. Both downloads contain the same CLI.
+
+## Install from source
+
+Requires Linux, Python 3.9+, and the device connected by Lightning USB.
+Cable pairing requires BlueZ with `Device1.Bonded` support, systemd's `busctl`
+with JSON support, and the standard `/var/lib/bluetooth` storage location.
+Importing new bonds also requires `systemctl` and `bluetooth.service`.
+Desktop trackpad settings use `busctl` and a running KDE Plasma/KWin session.
+The program uses only Python's standard library.
 
 ```bash
 sudo install -m 0755 apple-magic /usr/local/bin/apple-magic
@@ -20,6 +43,63 @@ sudo install -m 0755 apple-magic /usr/local/bin/apple-magic
 
 It uses the existing kernel drivers. Device commands need access to
 `/dev/hidraw*`; the examples use `sudo`. KDE settings run as the desktop user.
+
+## Pair over Lightning
+
+Connect the keyboard and trackpad to the Linux computer by Lightning USB,
+with both switched on. Then run:
+
+```bash
+# Optional read-only preflight.
+sudo apple-magic pair all --check
+
+# Write this computer's Bluetooth pairing credentials to both devices.
+sudo apple-magic pair all
+
+# Unplug both Lightning cables, leaving the devices switched on.
+sudo apple-magic connect all
+sudo apple-magic pair-status all
+```
+
+Use `keyboard` or `trackpad` instead of `all` to select one kind. `all` pairs
+the supported devices currently attached by USB. To select an adapter, use
+`sudo apple-magic pair all --adapter hci0` or its Bluetooth address. Multiple
+matching devices require an individual kind and `--serial SERIAL`.
+
+Pairing reads the accessory's Bluetooth address from report `0x34`, then
+writes report `0x35` with the selected host adapter's address and a link key.
+Existing valid BlueZ keys are reused. A device without a host key gets a new
+random 16-byte key, recorded in BlueZ as well as written through USB.
+
+Existing loaded bonds normally need no Bluetooth service restart. When a new
+or unloaded bond must be imported, the command stops Bluetooth, updates only
+the selected devices' info files, and starts Bluetooth to load them. It refuses
+this restart while Bluetooth devices are connected unless you explicitly use
+`--allow-bluetooth-restart`. The command preserves unrelated device records.
+BlueZ's `CablePairing` flag stays false: that flag would bypass encryption
+enforcement and does not mean "credentials were provisioned over USB."
+
+`connect` waits up to 30 seconds per device by default (`--timeout 1..120`).
+It verifies that USB is disconnected, the BlueZ device is paired, bonded,
+trusted and connected, and a matching Bluetooth input node exists. An
+incomplete connection returns exit status 2. `pair-status` reads the same
+state without initiating a connection.
+
+Some firmware returns zeroes instead of the key in USB GET reports, including
+the devices tested here. `host_match_key_hidden` therefore means the host
+address was confirmed; successful Bluetooth reconnection is the end-to-end
+key check. Zeroes are never treated as proof that a device is unpaired.
+
+Pairing makes a root-only recovery file under
+`/var/lib/apple-magic/pairing-backups/`. These files **contain pairing keys**
+and stay on the Linux host. They include the previous USB report, a recoverable
+previous key when available, the target report, and original BlueZ info files.
+Failures attempt to restore the device and host state. If an accessory was
+paired to another computer and its old key is hidden and unavailable locally,
+the old bond cannot be completely backed up or restored; the command reports
+that limitation. No key is printed by the CLI.
+
+The command runs on demand; installation does not add automatic plug-in rules.
 
 ## Read device information
 
@@ -52,9 +132,11 @@ but have not been live-tested on these devices. These profiles change click
 feedback, not the firmware's pressure threshold or macOS Force Click actions.
 
 Device writes save private backups under `/var/lib/apple-magic/backups/`,
-check readback, and attempt restoration on failure. Pairing reports are never
-written or exposed by the feature-read command. Name changes compare pairing
-data in memory before and after the operation.
+check readback, and attempt restoration on failure. The general feature-read
+command does not expose pairing credentials. Only the explicit `pair` command
+writes pairing reports. Name changes compare the returned pairing report in
+memory before and after the operation; hidden key bytes cannot establish that
+the actual stored key is unchanged.
 
 ## Linux and KDE preferences
 
@@ -96,22 +178,44 @@ Verified on Fedora 45 with kernel `7.3.4-1.cachyos1.fc45.x86_64` on
 November 26, 2026:
 
 - Both devices accepted temporary names and returned them in identity reports.
-- Original names were restored, with pairing data unchanged.
+- Original names were restored, with the returned pairing reports unchanged.
 - Trackpad haptic feedback changed from medium to low and back, with exact
   report readback and restoration.
 - Keyboard Fn mode and KDE pointer acceleration changed and were restored.
 - Offline checks covered name validation, failed-readback rollback, and
-  exclusion of pairing-key reports from backups and writes.
+  exclusion of pairing keys from name backups and general feature commands.
+- Cable pairing wrote the existing BlueZ credentials to both devices. The
+  Bluetooth daemon stayed running throughout the live operation.
+- After both cables were unplugged, both devices connected over Bluetooth,
+  exposed matching input nodes, and the user confirmed that both worked.
+- The portable bundle passed host checks and wireless verification using its
+  bundled Python 3.13.18, from a renamed folder containing spaces, through a
+  symlink, with system Python absent from PATH and Python environment overrides
+  ignored. KDE settings read and same-value write/readback also passed.
+- The small zipapp passed host and wireless checks using Dora's Python 3.15.2.
+  All 19 automated tests passed on Python 3.9.6 and the bundled Python 3.13.18.
+
+The pairing transaction tests exercise new key generation, offline BlueZ
+imports, existing-key reuse, redacted USB key responses, per-device failure
+rollback, daemon-start failure recovery, metadata preservation, private backup
+permissions, and rejection of key-bearing diagnostic output. Run them without
+hardware, root, or Bluetooth access:
+
+```bash
+python3 -m unittest discover -s tests -v
+```
 
 The [test results](validation/live-readback-tests.jsonl) contain sanitized
-results from the installed tool. The [full findings](docs/findings.txt) record
+results from the installed tool. [Cable pairing validation](validation/cable-pairing.json)
+separates live checks from simulated failure tests. The [full findings](docs/findings.txt) record
 report layouts, rollback behavior, command examples, and research sources.
 
-These are command/readback results; perceived haptic feel was not evaluated.
-Persistence across device power cycles, KDE logout, or host reboot remains
-untested. Bluetooth-only control and other product IDs are not covered.
-No reset command, firmware update, driver replacement, service, or udev rule
-is installed.
+Perceived haptic feel was not evaluated. Full device power-cycle and host
+reboot persistence remains untested. The live pairing test reused existing
+bonds; importing a previously unknown device's new key is covered by offline
+tests, not a fresh-device hardware trial. Name and haptic control over
+Bluetooth, and other product IDs, are not covered. No reset command, firmware
+update, driver replacement, background service, or udev rule is installed.
 
 ## Remove
 

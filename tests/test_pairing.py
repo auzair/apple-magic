@@ -1,0 +1,307 @@
+"""Pairing transaction tests. All USB, Bluetooth and service actions are fake."""
+import configparser
+import importlib.machinery
+import json
+from pathlib import Path
+import tempfile
+import types
+import unittest
+from unittest.mock import patch
+
+
+magic = types.ModuleType('apple_magic')
+importlib.machinery.SourceFileLoader(
+    magic.__name__, str(Path(__file__).resolve().parents[1]/'apple-magic')
+).exec_module(magic)
+
+ADAPTER = '10:20:30:40:50:01'
+PEERS = {'keyboard': '10:20:30:40:50:61', 'trackpad': '10:20:30:40:50:62'}
+KEYS = {'keyboard': bytes(range(16)), 'trackpad': bytes(range(16, 32))}
+
+
+class Device:
+    def __init__(self, kind):
+        self.kind = kind
+        self.device = {'kind': kind, 'serial': 'TEST-'+kind, 'interface': 0}
+        self.identity = (b'\x34\x03\x06\x02'+bytes.fromhex(PEERS[kind].replace(':', ''))
+                         +b'\x00\x25\x40'+magic.name_field('Test '+kind))
+        self.report = magic.pairing_report(ADAPTER, KEYS[kind])
+        self.hide_key = True
+        self.writes = []
+        self.bad_echo_once = False
+        self.bad_reads = 0
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        pass
+
+    def get(self, rid, length):
+        if rid == 0x34:
+            return self.identity
+        if self.bad_reads:
+            self.bad_reads -= 1
+            return self.report[:9]+b'\xff'*16
+        return self.report[:9]+bytes(16) if self.hide_key else self.report
+
+    def put_pairing(self, value):
+        self.writes.append(value)
+        self.report = value
+        if self.bad_echo_once:
+            self.bad_echo_once = False
+            self.bad_reads = 1
+
+
+class FakeBlueZ:
+    def __init__(self):
+        self.running = True
+        self.service_calls = []
+        self.connect_calls = []
+        self.fail_start_once = False
+        self.data = {p: {'Paired': True, 'Bonded': True, 'Trusted': True,
+                         'Blocked': False, 'Connected': False, 'CablePairing': False}
+                     for p in PEERS.values()}
+
+    def adapter(self, selector=None):
+        if selector not in (None, 'hci0', ADAPTER):
+            raise RuntimeError('Wrong adapter')
+        return {'address': ADAPTER, 'path': '/org/bluez/hci0', 'powered': True}
+
+    def device(self, adapter, peer):
+        if not self.running:
+            raise AssertionError('D-Bus access while Bluetooth stopped')
+        return dict(self.data[peer]) if peer in self.data else None
+
+    def connected_devices(self):
+        return [p for p, d in self.data.items() if d.get('Connected')]
+
+    def set_device(self, adapter, peer, key, value):
+        self.data[peer][key] = value
+
+    def service(self, action):
+        self.service_calls.append(action)
+        self.running = action == 'start'
+        if action == 'start':
+            for peer in PEERS.values():
+                raw = magic.read_bytes_optional(magic.info_path(ADAPTER, peer))
+                if magic.info_link_key(raw) is None:
+                    self.data.pop(peer, None)
+                else:
+                    cfg = magic.info_config(raw)
+                    self.data[peer] = {'Paired': True, 'Bonded': True, 'Connected': False,
+                                       **{k: cfg.getboolean('General', k, fallback=False)
+                                          for k in ('Trusted', 'Blocked', 'CablePairing')}}
+            if self.fail_start_once:
+                self.fail_start_once = False
+                raise RuntimeError('Simulated service start failure')
+
+    def wait_ready(self, adapter):
+        if not self.running:
+            raise RuntimeError('Service not running')
+
+    def connect(self, adapter, peer, timeout):
+        self.connect_calls.append(peer)
+        self.data[peer]['Connected'] = True
+
+
+class PairingTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name).resolve()
+        self.devices = {k: Device(k) for k in magic.PRODUCTS}
+        self.bluez = FakeBlueZ()
+        self.usb_present = {k: True for k in magic.PRODUCTS}
+        patches = {
+            'STATE_ROOT': self.root/'state', 'BLUEZ_ROOT': self.root/'bluez',
+            'require_root': lambda: None, 'BlueZ': lambda: self.bluez,
+            'Feature': lambda kind, interface=0, serial=None: self.devices[kind],
+            'nodes': lambda kind, interface, serial=None: [self.devices[kind].device]
+                     if self.usb_present[kind] and interface == 0 else [],
+            'label_bluez_file': lambda path: None,
+        }
+        for name, value in patches.items():
+            p = patch.object(magic, name, value)
+            p.start()
+            self.addCleanup(p.stop)
+        for kind, peer in PEERS.items():
+            raw = ('[General]\nName=Original name\nAlias=Keep alias\n'
+                   'Trusted=true\nBlocked=false\nCablePairing=false\n'
+                   'SupportedTechnologies=BR/EDR;\n\n[LinkKey]\nKey='
+                   +KEYS[kind].hex()+'\nType=4\nPINLength=0\n\n[Custom]\nKeep=yes\n').encode()
+            magic.atomic_bytes(magic.info_path(ADAPTER, peer), raw)
+
+    def make_unpaired(self, kind):
+        magic.info_path(ADAPTER, PEERS[kind]).unlink()
+        self.bluez.data.pop(PEERS[kind], None)
+        self.devices[kind].report = b'\x35'+bytes(24)
+
+    def test_existing_bonds_reuse_keys_without_restart(self):
+        before = {p: magic.info_path(ADAPTER, p).read_bytes() for p in PEERS.values()}
+        with patch.object(magic.secrets, 'token_bytes', side_effect=AssertionError('unexpected new key')):
+            result = magic.pair_devices('all')
+        self.assertFalse(result['bluetooth_restart_required'])
+        self.assertEqual(self.bluez.service_calls, [])
+        for kind, dev in self.devices.items():
+            self.assertEqual(dev.report, magic.pairing_report(ADAPTER, KEYS[kind]))
+            self.assertEqual(len(dev.writes), 1)
+            self.assertEqual(magic.info_path(ADAPTER, PEERS[kind]).read_bytes(), before[PEERS[kind]])
+        self.assertTrue(all(x['usb_readback'] == 'host_match_key_hidden' for x in result['devices']))
+        self.assertTrue(all(not x['wireless_connection_verified'] for x in result['devices']))
+        self.assertEqual(len(magic.registry()), 2)
+
+    def test_readable_matching_report_avoids_unnecessary_set(self):
+        self.devices['keyboard'].hide_key = False
+        result = magic.pair_devices('keyboard')
+        self.assertEqual(result['devices'][0]['usb_write'], 'already_matches')
+        self.assertEqual(result['devices'][0]['usb_readback'], 'full_key_match')
+        self.assertEqual(self.devices['keyboard'].writes, [])
+
+    def test_new_bonds_are_distinct_and_imported_while_stopped(self):
+        for kind in magic.PRODUCTS:
+            self.make_unpaired(kind)
+        original_atomic = magic.atomic_bytes
+        def checked_write(path, data):
+            if magic.BLUEZ_ROOT in path.parents:
+                self.assertFalse(self.bluez.running, 'BlueZ file was changed while daemon running')
+            original_atomic(path, data)
+        with patch.object(magic, 'atomic_bytes', checked_write):
+            result = magic.pair_devices('all')
+        self.assertEqual(self.bluez.service_calls, ['stop', 'start'])
+        keys = [magic.info_link_key(magic.info_path(ADAPTER, p).read_bytes()) for p in PEERS.values()]
+        self.assertNotEqual(keys[0], keys[1])
+        self.assertTrue(all(len(k) == 16 and any(k) for k in keys))
+        for kind, key in zip(magic.PRODUCTS, keys):
+            self.assertEqual(self.devices[kind].report[9:], key[::-1])
+            self.assertTrue(magic.bond_ready(result['devices'][list(magic.PRODUCTS).index(kind)]['bluez']))
+
+    def test_check_does_not_write_even_for_new_bonds(self):
+        self.make_unpaired('keyboard')
+        result = magic.pair_devices('all', check=True)
+        self.assertTrue(result['check_only'])
+        self.assertTrue(result['bluetooth_restart_required'])
+        self.assertFalse(magic.STATE_ROOT.exists())
+        self.assertFalse(any(d.writes for d in self.devices.values()))
+        self.assertEqual(self.bluez.service_calls, [])
+
+    def test_connected_devices_prevent_implicit_restart(self):
+        self.make_unpaired('keyboard')
+        self.bluez.data[PEERS['trackpad']]['Connected'] = True
+        with self.assertRaisesRegex(RuntimeError, 'Bluetooth service restart'):
+            magic.pair_devices('keyboard')
+        self.assertFalse(self.devices['keyboard'].writes)
+        self.assertEqual(self.bluez.service_calls, [])
+
+    def test_explicit_restart_override(self):
+        self.make_unpaired('keyboard')
+        self.bluez.data[PEERS['trackpad']]['Connected'] = True
+        magic.pair_devices('keyboard', allow_bluetooth_restart=True)
+        self.assertEqual(self.bluez.service_calls, ['stop', 'start'])
+
+    def test_failure_on_second_device_restores_both(self):
+        self.devices['trackpad'].bad_echo_once = True
+        before = {k: d.report for k, d in self.devices.items()}
+        with self.assertRaisesRegex(RuntimeError, 'previous state restored'):
+            magic.pair_devices('all')
+        for kind, dev in self.devices.items():
+            self.assertEqual(dev.report, before[kind])
+            self.assertEqual(len(dev.writes), 2)
+        self.assertFalse((magic.STATE_ROOT/'pairings.json').exists())
+        journal = next((magic.STATE_ROOT/'pairing-backups').glob('*.json'))
+        self.assertEqual(json.loads(journal.read_text())['phase'], 'rolled_back')
+
+    def test_service_start_failure_restores_files_devices_and_service(self):
+        self.bluez.data[PEERS['keyboard']]['Bonded'] = False
+        self.bluez.fail_start_once = True
+        before = magic.info_path(ADAPTER, PEERS['keyboard']).read_bytes()
+        original_report = self.devices['keyboard'].report
+        with self.assertRaisesRegex(RuntimeError, 'previous state restored'):
+            magic.pair_devices('keyboard')
+        self.assertEqual(self.bluez.service_calls, ['stop', 'start', 'stop', 'start'])
+        self.assertTrue(self.bluez.running)
+        self.assertEqual(magic.info_path(ADAPTER, PEERS['keyboard']).read_bytes(), before)
+        self.assertEqual(self.devices['keyboard'].report, original_report)
+
+    def test_unknown_hidden_old_host_key_is_not_restored_as_zero(self):
+        dev = self.devices['keyboard']
+        old_host = '10:20:30:40:50:02'
+        dev.report = magic.pairing_report(old_host, bytes(range(32, 48)))
+        dev.bad_echo_once = True
+        with self.assertRaisesRegex(RuntimeError, 'previous device pairing could not be verified/restored'):
+            magic.pair_devices('keyboard')
+        self.assertEqual(len(dev.writes), 1)
+        self.assertTrue(any(dev.report[9:]))
+
+    def test_backups_are_private_and_output_contains_no_key(self):
+        result = magic.pair_devices('all')
+        journal = Path(result['backup'])
+        self.assertEqual(journal.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(journal.parent.stat().st_mode & 0o777, 0o700)
+        self.assertEqual(magic.STATE_ROOT.stat().st_mode & 0o777, 0o700)
+        text = json.dumps(result)
+        for key in KEYS.values():
+            self.assertNotIn(key.hex(), text)
+            self.assertNotIn(key[::-1].hex(), text)
+        self.assertEqual(json.loads(journal.read_text())['phase'], 'completed')
+
+    def test_malformed_key_errors_do_not_echo_secrets(self):
+        secret = 'DO-NOT-PRINT-THIS-TEST-SECRET'
+        raw = f'[LinkKey]\nKey={secret}\nKey={secret}\n'.encode()
+        with self.assertRaises(RuntimeError) as error:
+            magic.info_link_key(raw)
+        self.assertNotIn(secret, str(error.exception))
+        with self.assertRaises(RuntimeError):
+            magic.info_link_key(b'[LinkKey]\nKey='+b'00'*16+b'\nType=4\n')
+
+    def test_bluez_metadata_and_encryption_policy(self):
+        path = magic.info_path(ADAPTER, PEERS['keyboard'])
+        cfg = magic.info_config(magic.make_bluez_info(path.read_bytes(), self.devices['keyboard'].identity, KEYS['keyboard']))
+        self.assertEqual(cfg['General']['Alias'], 'Keep alias')
+        self.assertEqual(cfg['Custom']['Keep'], 'yes')
+        self.assertEqual(cfg['General']['CablePairing'], 'false')
+        self.assertEqual(cfg['LinkKey']['Type'], '4')
+
+    def test_connect_requires_unplug_and_bluetooth_input_node(self):
+        magic.pair_devices('all')
+        status = magic.connect_devices('all', timeout=0)
+        self.assertFalse(status['all_wireless_verified'])
+        self.assertEqual(self.bluez.connect_calls, [])
+        for kind in self.usb_present:
+            self.usb_present[kind] = False
+        with patch.object(magic, 'bluetooth_input_nodes', return_value=['/dev/input/test-event']):
+            result = magic.connect_devices('all', timeout=2)
+        self.assertTrue(result['all_wireless_verified'])
+        self.assertEqual(set(self.bluez.connect_calls), set(PEERS.values()))
+        with patch.object(magic, 'bluetooth_input_nodes', return_value=[]):
+            result = magic.connect_devices('all', status_only=True)
+        self.assertFalse(result['all_wireless_verified'])
+
+    def test_key_byte_order_and_address_validation(self):
+        report = magic.pairing_report(ADAPTER, KEYS['keyboard'])
+        self.assertEqual(len(report), 25)
+        self.assertEqual(report[:3], b'\x35\x01\x01')
+        self.assertEqual(report[3:9], bytes.fromhex('102030405001'))
+        self.assertEqual(report[9:], bytes(range(15, -1, -1)))
+        for value in ('../somewhere', '00:00:00:00:00:00', 'FF:FF:FF:FF:FF:FF'):
+            with self.assertRaises(ValueError):
+                magic.address(value)
+
+
+class FeatureGuardTests(unittest.TestCase):
+    def test_generic_write_does_not_allow_pairing(self):
+        with self.assertRaises(RuntimeError):
+            magic.Feature.__new__(magic.Feature).put(b'\x35'+bytes(24))
+
+    def test_pairing_requires_management_interface_and_exact_length(self):
+        dev = magic.Feature.__new__(magic.Feature)
+        dev.device = {'interface': 1}
+        with self.assertRaises(RuntimeError):
+            dev.put_pairing(b'\x35'+bytes(24))
+        dev.device = {'interface': 0}
+        with self.assertRaises(RuntimeError):
+            dev.put_pairing(b'\x35'+bytes(23))
+
+
+if __name__ == '__main__':
+    unittest.main()

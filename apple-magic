@@ -1,20 +1,33 @@
 #!/usr/bin/env python3
 """Read/control Lightning Magic Keyboard 05ac:0267 and Trackpad 05ac:0265.
 
-Uses Linux hidraw without unbinding drivers. No firmware reset, pairing write,
-or background service. Device writes make private backups and verify readback.
+Uses Linux hidraw without unbinding drivers. Explicit cable pairing can update
+Bluetooth credentials. Device writes make private backups and check readback.
 """
 import argparse
+import configparser
+import contextlib
 import fcntl
 import hashlib
+import io
 import json
 import math
 import os
 from pathlib import Path
+import platform
+import re
+import secrets
+import shutil
+import signal
+import subprocess
 import sys
+import tempfile
 import time
 
+VERSION = '0.2.0'
 PRODUCTS = {'keyboard': 0x0267, 'trackpad': 0x0265}
+STATE_ROOT = Path('/var/lib/apple-magic')
+BLUEZ_ROOT = Path('/var/lib/bluetooth')
 FEATURES = {
     'keyboard': {0x34: (0, 77), 0x37: (0, 66), 0x09: (1, 4)},
     'trackpad': {0x34: (0, 77), 0x37: (0, 66), 0x21: (2, 2),
@@ -98,6 +111,14 @@ class Feature:
     def put(self, data):
         if data[0] not in (0x37, 0x22, 0x23):
             raise RuntimeError('This tool only writes names and haptic profiles')
+        self._put(data)
+
+    def put_pairing(self, data):
+        if self.device['interface'] != 0 or len(data) != 25 or data[0] != 0x35:
+            raise RuntimeError('Invalid pairing report or USB interface')
+        self._put(data)
+
+    def _put(self, data):
         b = bytearray(data)
         n = fcntl.ioctl(self.fd, (3 << 30) | (len(b) << 16) | (ord('H') << 8) | 6, b, True)
         if n != len(b):
@@ -105,7 +126,7 @@ class Feature:
 
 
 def backup(operation, device, reports, **extra):
-    root = Path('/var/lib/apple-magic/backups')
+    root = STATE_ROOT/'backups'
     root.mkdir(parents=True, mode=0o700, exist_ok=True)
     os.chmod(root, 0o700)
     p = root/f'{time.time_ns()}-{device["kind"]}-{operation}.json'
@@ -172,7 +193,8 @@ def rename(kind, name, serial):
                 raise RuntimeError(f'{error}; restore failed: {rollback}; backup: {saved}') from error
             raise RuntimeError(f'{error}; original name restored; backup: {saved}') from error
         return {'old_name': name_text(original), 'name': name,
-                'device_readback_verified': True, 'pairing_unchanged': True,
+                'device_readback_verified': True, 'pairing_report_unchanged': True,
+                'pairing_key_readable': any(pairing[9:]),
                 'backup': saved, 'power_cycle_persistence_tested': False,
                 'note': 'Bluetooth menus may cache an old name or local alias.'}
 
@@ -233,23 +255,64 @@ def information(serial=None):
     return result
 
 
+class BusError(RuntimeError):
+    pass
+
+
+def decode_bus_json(value):
+    """Decode busctl's typed JSON, including dictionary and variant wrappers."""
+    if isinstance(value, dict):
+        if set(value) == {'type', 'data'}:
+            data = value['data']
+            if value['type'].startswith('a{') and isinstance(data, list):
+                merged = {}
+                for item in data:
+                    merged.update(item)
+                return {k: decode_bus_json(v) for k, v in merged.items()}
+            if value['type'] == 'v' and isinstance(data, list) and len(data) == 1:
+                return decode_bus_json(data[0])
+            return decode_bus_json(data)
+        return {k: decode_bus_json(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [decode_bus_json(v) for v in value]
+    return value
+
+
+def busctl(*args, user=False, timeout=10):
+    executable = shutil.which('busctl')
+    if not executable:
+        raise BusError('busctl is required; it is supplied by systemd')
+    try:
+        result = subprocess.run([executable, '--user' if user else '--system',
+                                 '--json=short', '--no-pager', f'--timeout={timeout}s', *args],
+                                capture_output=True, text=True, timeout=timeout+2)
+    except subprocess.TimeoutExpired:
+        raise BusError('D-Bus request timed out') from None
+    if result.returncode:
+        raise BusError('D-Bus request failed: '+result.stderr.strip())
+    if not result.stdout.strip():
+        return None
+    try:
+        return decode_bus_json(json.loads(result.stdout))
+    except (ValueError, TypeError):
+        raise BusError('Unexpected busctl JSON response') from None
+
+
 def trackpad_settings(key, value):
     if os.geteuid() == 0:
         raise RuntimeError('Run trackpad desktop settings as your desktop user, without sudo')
-    import dbus
-    bus = dbus.SessionBus()
     iface = 'org.kde.KWin.InputDevice'
     root = '/org/kde/KWin/InputDevice'
-    manager = dbus.Interface(bus.get_object('org.kde.KWin', root), 'org.freedesktop.DBus.Properties')
     found = []
-    for event in manager.Get(iface+'Manager', 'devicesSysNames'):
-        props = dbus.Interface(bus.get_object('org.kde.KWin', root+'/'+str(event)), 'org.freedesktop.DBus.Properties')
-        data = props.GetAll(iface)
+    events = busctl('get-property', 'org.kde.KWin', root, iface+'Manager', 'devicesSysNames', user=True)
+    for event in events:
+        path = root+'/'+str(event)
+        data = busctl('call', 'org.kde.KWin', path, 'org.freedesktop.DBus.Properties', 'GetAll', 's', iface, user=True)
         if int(data.get('vendor', 0)) in (0x05ac, 0x004c) and int(data.get('product', 0)) == 0x0265 and data.get('touchpad'):
-            found.append((props, data))
+            found.append((path, data))
     if len(found) != 1:
         raise RuntimeError(f'Expected one active Magic Trackpad in KDE; found {len(found)}')
-    props, data = found[0]
+    path, data = found[0]
     if key is None:
         return {'scope': 'KDE desktop preferences', 'device': str(data['name']),
                 'settings': {k: bool(data[k]) if t[0] == 'bool' else float(data[k]) for k, t in TRACKPAD_SETTINGS.items()}}
@@ -261,20 +324,24 @@ def trackpad_settings(key, value):
     if typ == 'bool':
         if value not in ('true', 'false', '1', '0'):
             raise ValueError('Boolean settings accept true or false')
-        target = dbus.Boolean(value in ('true', '1'))
+        target = value in ('true', '1')
     else:
-        target = dbus.Double(value)
+        target = float(value)
         low, high = (-1, 1) if key == 'pointerAcceleration' else (0.1, 10)
         if not math.isfinite(target) or not low <= target <= high:
             raise ValueError(f'{key} must be between {low} and {high}')
     old = data[key]
+    def write_setting(v):
+        signature = 'b' if typ == 'bool' else 'd'
+        text = ('true' if v else 'false') if typ == 'bool' else str(float(v))
+        busctl('set-property', 'org.kde.KWin', path, iface, key, signature, text, user=True)
     try:
-        props.Set(iface, key, target)
-        actual = props.Get(iface, key)
+        write_setting(target)
+        actual = busctl('get-property', 'org.kde.KWin', path, iface, key, user=True)
         if actual != target:
             raise RuntimeError('Desktop setting readback mismatch')
     except BaseException:
-        props.Set(iface, key, old)
+        write_setting(old)
         raise
     convert = bool if typ == 'bool' else float
     return {'scope': 'KDE desktop preferences', 'setting': key,
@@ -302,10 +369,510 @@ def settings(kind, key, value):
             'setting': key, 'before': int(old), 'after': int(value), 'readback_verified': True}
 
 
+def require_root():
+    if os.geteuid() != 0:
+        raise RuntimeError('Cable pairing and reconnect commands require sudo')
+
+
+def address(value):
+    value = str(value).upper()
+    if not re.fullmatch(r'(?:[0-9A-F]{2}:){5}[0-9A-F]{2}', value):
+        raise ValueError('Invalid Bluetooth address')
+    if value in ('00:00:00:00:00:00', 'FF:FF:FF:FF:FF:FF'):
+        raise ValueError('Invalid Bluetooth address')
+    return value
+
+
+def private_dir(path):
+    if path.is_symlink():
+        raise RuntimeError('Refusing a symlink for private pairing storage')
+    path.mkdir(mode=0o700, parents=True, exist_ok=True)
+    os.chmod(path, 0o700)
+
+
+def atomic_bytes(path, data):
+    """Write private state or a stopped BlueZ daemon's info file atomically."""
+    if path.is_symlink() or any(p.is_symlink() for p in path.parents):
+        raise RuntimeError('Refusing symlinked pairing storage')
+    private_dir(path.parent)
+    fd, temporary = tempfile.mkstemp(prefix='.apple-magic-', dir=path.parent)
+    try:
+        with os.fdopen(fd, 'wb') as f:
+            os.fchmod(f.fileno(), 0o600)
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(temporary, path)
+        directory = os.open(path.parent, os.O_RDONLY)
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
+
+
+def private_json(path, data):
+    atomic_bytes(path, (json.dumps(data, indent=2)+'\n').encode())
+
+
+def read_bytes_optional(path):
+    if path.is_symlink():
+        raise RuntimeError('Refusing symlinked pairing storage')
+    try:
+        return path.read_bytes()
+    except FileNotFoundError:
+        return None
+
+
+def info_config(raw):
+    cfg = configparser.ConfigParser(interpolation=None)
+    cfg.optionxform = str
+    try:
+        if raw:
+            cfg.read_string(raw.decode('utf-8'))
+    except (configparser.Error, UnicodeError):
+        # ConfigParser errors may contain the offending line, including a key.
+        raise RuntimeError('Malformed BlueZ info file; refusing to modify it') from None
+    return cfg
+
+
+def info_link_key(raw):
+    cfg = info_config(raw)
+    if not cfg.has_option('LinkKey', 'Key'):
+        return None
+    value = cfg.get('LinkKey', 'Key').removeprefix('0x')
+    try:
+        if not re.fullmatch(r'[0-9a-fA-F]{32}', value):
+            raise ValueError()
+        key = bytes.fromhex(value)
+        key_type = cfg.getint('LinkKey', 'Type')
+        pin_length = cfg.getint('LinkKey', 'PINLength', fallback=0)
+        if not any(key) or key_type not in (0, 1, 2, 4, 5, 7, 8) or not 0 <= pin_length <= 16:
+            raise ValueError()
+    except (ValueError, configparser.Error):
+        raise RuntimeError('Invalid or unsupported BlueZ link-key record') from None
+    return key
+
+
+def info_path(adapter, peer):
+    return BLUEZ_ROOT/address(adapter)/address(peer)/'info'
+
+
+def pairing_report(adapter, key):
+    if len(key) != 16 or not any(key):
+        raise ValueError('Pairing requires a nonzero 16-byte link key')
+    return b'\x35\x01\x01'+bytes.fromhex(address(adapter).replace(':', ''))+key[::-1]
+
+
+def verify_pairing_report(dev, wanted, identity):
+    actual = dev.get(0x35, 25)
+    if dev.get(0x34, 77) != identity:
+        raise RuntimeError('Device identity changed during cable pairing')
+    if actual[:9] != wanted[:9]:
+        raise RuntimeError('Pairing host/header readback mismatch')
+    if actual[9:] == wanted[9:]:
+        return 'full_key_match'
+    if not any(actual[9:]):
+        return 'host_match_key_hidden'
+    raise RuntimeError('Pairing key readback mismatch')
+
+
+def make_bluez_info(raw, identity, key):
+    cfg = info_config(raw)
+    if not cfg.has_section('General'):
+        cfg.add_section('General')
+    general = cfg['General']
+    # BlueZ CablePairing=true disables encryption enforcement. USB key import
+    # is a normal encrypted Bluetooth bond and must keep this flag false.
+    general['CablePairing'] = 'false'
+    general['Trusted'] = 'true'
+    general['Blocked'] = 'false'
+    technologies = set(general.get('SupportedTechnologies', '').split(';'))-{''}
+    general['SupportedTechnologies'] = ';'.join(sorted(technologies | {'BR/EDR'}))+';'
+    services = set(general.get('Services', '').split(';'))-{''}
+    services |= {'00001124-0000-1000-8000-00805f9b34fb', '00001200-0000-1000-8000-00805f9b34fb'}
+    general['Services'] = ';'.join(sorted(services))+';'
+    if 'Class' not in general:
+        general['Class'] = f'0x{int.from_bytes(identity[10:13], "big"):06x}'
+    if 'Name' not in general:
+        name = re.sub(r'[\x00-\x1f\x7f]', ' ', name_text(identity[13:77]))
+        general['Name'] = name.replace('\\', '\\\\')
+    if not cfg.has_section('LinkKey'):
+        cfg.add_section('LinkKey')
+    if info_link_key(raw) is None:
+        cfg['LinkKey']['Type'] = '4'
+        cfg['LinkKey']['PINLength'] = '0'
+    cfg['LinkKey']['Key'] = key.hex().upper()
+    stream = io.StringIO()
+    cfg.write(stream, space_around_delimiters=False)
+    return stream.getvalue().encode()
+
+
+def label_bluez_file(path):
+    restorecon = shutil.which('restorecon')
+    if restorecon:
+        subprocess.run([restorecon, '-F', str(path.parent), str(path)],
+                       check=True, capture_output=True, timeout=10)
+
+
+class BlueZ:
+    def __init__(self):
+        if not shutil.which('busctl'):
+            raise RuntimeError('Cable pairing requires systemd busctl with JSON support')
+
+    def objects(self):
+        return busctl('call', 'org.bluez', '/', 'org.freedesktop.DBus.ObjectManager', 'GetManagedObjects')
+
+    def adapter(self, selector=None):
+        found = []
+        for path, interfaces in self.objects().items():
+            if 'org.bluez.Adapter1' not in interfaces:
+                continue
+            p = interfaces['org.bluez.Adapter1']
+            item = {'path': str(path), 'address': address(p['Address']), 'powered': bool(p['Powered'])}
+            if selector is None or selector.upper() == item['address'] or selector == str(path).rsplit('/', 1)[-1]:
+                found.append(item)
+        if selector is None and len(found) > 1:
+            found = [x for x in found if x['powered']]
+        if len(found) != 1 or not found[0]['powered']:
+            raise RuntimeError('Select one powered Bluetooth adapter with --adapter hciN or its address')
+        return found[0]
+
+    def device(self, adapter, peer):
+        path = adapter['path']+'/dev_'+address(peer).replace(':', '_')
+        data = self.objects().get(path, {}).get('org.bluez.Device1')
+        return dict(data) if data is not None else None
+
+    def connected_devices(self):
+        return [str(p) for p, obj in self.objects().items()
+                if obj.get('org.bluez.Device1', {}).get('Connected')]
+
+    def set_device(self, adapter, peer, key, value):
+        path = adapter['path']+'/dev_'+address(peer).replace(':', '_')
+        busctl('set-property', 'org.bluez', path, 'org.bluez.Device1', key, 'b', 'true' if value else 'false')
+
+    def service(self, action):
+        subprocess.run(['systemctl', action, 'bluetooth.service'],
+                       check=True, capture_output=True, timeout=30)
+
+    def wait_ready(self, adapter):
+        deadline = time.monotonic()+12
+        while time.monotonic() < deadline:
+            try:
+                for path, obj in self.objects().items():
+                    p = obj.get('org.bluez.Adapter1')
+                    if p and str(p['Address']).upper() == adapter['address']:
+                        adapter['path'] = str(path)
+                        if not p['Powered']:
+                            busctl('set-property', 'org.bluez', str(path), 'org.bluez.Adapter1', 'Powered', 'b', 'true')
+                        return
+            except BusError:
+                pass
+            time.sleep(0.25)
+        raise RuntimeError('Bluetooth adapter did not return after service start')
+
+    def connect(self, adapter, peer, timeout):
+        path = adapter['path']+'/dev_'+address(peer).replace(':', '_')
+        busctl('call', 'org.bluez', path, 'org.bluez.Device1', 'Connect', timeout=timeout)
+
+
+def bond_state(data):
+    data = data or {}
+    return {key.lower(): bool(data.get(key)) for key in
+            ('Paired', 'Bonded', 'Trusted', 'Blocked', 'Connected', 'CablePairing')}
+
+
+def bond_ready(state):
+    return state['paired'] and state['bonded'] and state['trusted'] and not state['blocked'] and not state['cablepairing']
+
+
+def registry():
+    raw = read_bytes_optional(STATE_ROOT/'pairings.json')
+    if raw is None:
+        return {}
+    data = json.loads(raw)
+    if not isinstance(data, dict):
+        raise RuntimeError('Malformed local pairing registry')
+    return data
+
+
+def plan_pairing(dev, adapter, bluez):
+    identity, old_report = dev.get(0x34, 77), dev.get(0x35, 25)
+    peer = address(identity[4:10].hex(':'))
+    path = info_path(adapter['address'], peer)
+    raw = read_bytes_optional(path)
+    existing_key = info_link_key(raw)
+    key = existing_key if existing_key is not None else secrets.token_bytes(16)
+    desired = pairing_report(adapter['address'], key)
+    data = bluez.device(adapter, peer)
+    reload_needed = existing_key is None or not data or not data.get('Paired') or not data.get('Bonded') or data.get('CablePairing', False)
+    rollback = old_report if any(old_report[9:]) or not any(old_report[3:9]) else None
+    if rollback is None:
+        # A GET may redact a previously stored key. Recover it only from the
+        # matching old host's local BlueZ record; never treat zeroes as its key.
+        old_host = old_report[3:9].hex(':')
+        old_key = info_link_key(read_bytes_optional(info_path(old_host, peer)))
+        if old_key is not None:
+            rollback = pairing_report(old_host, old_key)
+    return {'dev': dev, 'identity': identity, 'old_report': old_report,
+            'peer': peer, 'path': path, 'old_info': raw, 'key': key,
+            'desired': desired, 'rollback': rollback, 'old_data': data,
+            'reload': bool(reload_needed), 'existing_key': existing_key is not None}
+
+
+def pair_devices(kind, serial=None, adapter_selector=None, check=False,
+                 allow_bluetooth_restart=False):
+    require_root()
+    if kind == 'all' and serial:
+        raise ValueError('--serial requires keyboard or trackpad, not all')
+    bluez = BlueZ()
+    adapter = bluez.adapter(adapter_selector)
+    kinds = [k for k in PRODUCTS if nodes(k, 0)] if kind == 'all' else [kind]
+    if not kinds:
+        raise RuntimeError('No supported devices connected over Lightning USB')
+    with contextlib.ExitStack() as stack:
+        if not check:
+            private_dir(STATE_ROOT)
+            lock = stack.enter_context(open(STATE_ROOT/'pair.lock', 'a'))
+            os.chmod(STATE_ROOT/'pair.lock', 0o600)
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                raise RuntimeError('Another apple-magic pairing operation is running') from None
+        plans = [plan_pairing(stack.enter_context(Feature(k, 0, serial)), adapter, bluez) for k in kinds]
+        reload_needed = any(p['reload'] for p in plans)
+        summary = {'adapter': adapter['address'], 'bluetooth_restart_required': reload_needed,
+                   'devices': [{'kind': p['dev'].device['kind'], 'serial': p['dev'].device['serial'],
+                                'bluetooth_address': p['peer'],
+                                'key_source': 'existing_bluez_key' if p['existing_key'] else 'new_random_key',
+                                'previous_pairing_restorable': p['rollback'] is not None,
+                                'usb_key_readable_before': any(p['old_report'][9:])} for p in plans]}
+        if check:
+            return dict(summary, check_only=True)
+        if reload_needed and bluez.connected_devices() and not allow_bluetooth_restart:
+            raise RuntimeError('Importing this bond requires a Bluetooth service restart while devices are connected. '
+                               'Disconnect them first, or use --allow-bluetooth-restart to accept their interruption.')
+        old_registry = read_bytes_optional(STATE_ROOT/'pairings.json')
+        records = registry()
+        journal = STATE_ROOT/'pairing-backups'/f'{time.time_ns()}.json'
+        # Unlike name/haptic backups, this recovery file intentionally contains
+        # credentials. It stays root-only on the pairing host and is never output.
+        recovery = {'schema': 1, 'phase': 'prepared', 'adapter': adapter['address'],
+                    'registry_before': old_registry.hex() if old_registry is not None else None,
+                    'devices': [{'kind': p['dev'].device['kind'], 'serial': p['dev'].device['serial'],
+                                 'address': p['peer'], 'identity': p['identity'].hex(),
+                                 'report35_before': p['old_report'].hex(),
+                                 'report35_restore': p['rollback'].hex() if p['rollback'] is not None else None,
+                                 'report35_target': p['desired'].hex(),
+                                 'bluez_info_before': p['old_info'].hex() if p['old_info'] is not None else None}
+                                for p in plans]}
+        private_json(journal, recovery)
+        def terminate_pairing(_number, _frame):
+            raise KeyboardInterrupt('Pairing interrupted')
+        old_term = signal.signal(signal.SIGTERM, terminate_pairing)
+        stack.callback(signal.signal, signal.SIGTERM, old_term)
+        touched, changed_files, changed_flags = [], [], []
+        restart_started = False
+        registry_touched = False
+        try:
+            if reload_needed:
+                restart_started = True
+                bluez.service('stop')
+            # Reject races with another pairing manager before sending any SET.
+            for p in plans:
+                if read_bytes_optional(p['path']) != p['old_info']:
+                    raise RuntimeError('BlueZ state changed during preparation; rerun pairing')
+            for p, result in zip(plans, summary['devices']):
+                if p['old_report'] != p['desired']:
+                    touched.append(p)
+                    p['dev'].put_pairing(p['desired'])
+                    result['usb_write'] = 'written'
+                else:
+                    result['usb_write'] = 'already_matches'
+                result['usb_readback'] = verify_pairing_report(p['dev'], p['desired'], p['identity'])
+                if reload_needed:
+                    changed_files.append(p)
+                    atomic_bytes(p['path'], make_bluez_info(p['old_info'], p['identity'], p['key']))
+                    label_bluez_file(p['path'])
+            if reload_needed:
+                bluez.service('start')
+                bluez.wait_ready(adapter)
+            for p, result in zip(plans, summary['devices']):
+                data = bluez.device(adapter, p['peer'])
+                ready_deadline = time.monotonic()+8
+                while reload_needed and (not data or not data.get('Paired') or not data.get('Bonded')) and time.monotonic() < ready_deadline:
+                    time.sleep(0.25)
+                    data = bluez.device(adapter, p['peer'])
+                if data is None:
+                    raise RuntimeError('BlueZ did not load the device pairing record')
+                changed_flags.append(p)
+                if not data.get('Trusted'):
+                    bluez.set_device(adapter, p['peer'], 'Trusted', True)
+                if data.get('Blocked'):
+                    bluez.set_device(adapter, p['peer'], 'Blocked', False)
+                state = bond_state(bluez.device(adapter, p['peer']))
+                if not bond_ready(state) or info_link_key(read_bytes_optional(p['path'])) != p['key']:
+                    raise RuntimeError('BlueZ bond verification failed')
+                result['bluez'] = state
+                result['wireless_connection_verified'] = False
+                device = p['dev'].device
+                records[device['serial']] = {'kind': device['kind'], 'serial': device['serial'],
+                                             'address': p['peer'], 'adapter': adapter['address']}
+            registry_touched = True
+            private_json(STATE_ROOT/'pairings.json', records)
+            recovery['phase'] = 'completed'
+            private_json(journal, recovery)
+        except BaseException as error:
+            failures = []
+            can_restore_files = True
+            if restart_started:
+                try:
+                    bluez.service('stop')
+                except Exception:
+                    can_restore_files = False
+                    failures.append('could not stop Bluetooth to restore its files')
+            for p in reversed(touched):
+                try:
+                    if p['rollback'] is None:
+                        raise RuntimeError('previous key was hidden and unavailable locally')
+                    p['dev'].put_pairing(p['rollback'])
+                    verify_pairing_report(p['dev'], p['rollback'], p['identity'])
+                except Exception:
+                    failures.append(p['dev'].device['kind']+' previous device pairing could not be verified/restored')
+            if can_restore_files:
+                for p in changed_files:
+                    try:
+                        if p['old_info'] is None:
+                            p['path'].unlink(missing_ok=True)
+                        else:
+                            atomic_bytes(p['path'], p['old_info'])
+                            label_bluez_file(p['path'])
+                    except Exception:
+                        failures.append(p['dev'].device['kind']+' BlueZ file restore failed')
+            if registry_touched:
+                try:
+                    if old_registry is None:
+                        (STATE_ROOT/'pairings.json').unlink(missing_ok=True)
+                    else:
+                        atomic_bytes(STATE_ROOT/'pairings.json', old_registry)
+                except Exception:
+                    failures.append('local pairing registry restore failed')
+            try:
+                if restart_started:
+                    bluez.service('start')
+                    bluez.wait_ready(adapter)
+                else:
+                    for p in changed_flags:
+                        for flag in ('Trusted', 'Blocked'):
+                            bluez.set_device(adapter, p['peer'], flag, bool(p['old_data'].get(flag)))
+            except Exception:
+                failures.append('Bluetooth service/device flags recovery failed')
+            recovery['phase'] = 'rollback_incomplete' if failures else 'rolled_back'
+            recovery['rollback_errors'] = failures
+            try:
+                private_json(journal, recovery)
+            except Exception:
+                failures.append('could not update recovery journal')
+            # Only fixed strings and exception class names: no key-bearing
+            # parser exception, report buffer or config content reaches stderr.
+            status = '; '.join(failures) if failures else 'previous state restored'
+            raise RuntimeError(f'Cable pairing failed ({type(error).__name__}); {status}. '
+                               f'Private recovery file: {journal}') from None
+        return dict(summary, backup=str(journal),
+                    next_step='Unplug Lightning cables, then run: sudo apple-magic connect '+kind)
+
+
+def paired_records(kind, serial):
+    found = [r for r in registry().values() if kind == 'all' or r.get('kind') == kind]
+    if serial:
+        found = [r for r in found if r.get('serial') == serial]
+    if not found or (kind != 'all' and len(found) != 1):
+        raise RuntimeError('Pair the USB device first, or select one saved device with --serial')
+    for r in found:
+        if r.get('kind') not in PRODUCTS or not isinstance(r.get('serial'), str):
+            raise RuntimeError('Invalid pairing registry entry')
+        address(r['adapter'])
+        address(r['address'])
+    return found
+
+
+def bluetooth_input_nodes(kind, peer):
+    found = []
+    for event in Path('/sys/class/input').glob('event*'):
+        d = event/'device'
+        try:
+            if (int((d/'id/bustype').read_text(), 16) == 5
+                    and int((d/'id/vendor').read_text(), 16) in (0x004c, 0x05ac)
+                    and int((d/'id/product').read_text(), 16) == PRODUCTS[kind]
+                    and (d/'uniq').read_text().strip().upper() == address(peer)):
+                found.append('/dev/input/'+event.name)
+        except FileNotFoundError:
+            continue
+    return sorted(found)
+
+
+def paired_device_status(bluez, adapter, record):
+    state = bond_state(bluez.device(adapter, record['address']))
+    inputs = bluetooth_input_nodes(record['kind'], record['address'])
+    usb = bool(nodes(record['kind'], 0, record['serial']))
+    return {'kind': record['kind'], 'serial': record['serial'], 'bluetooth_address': record['address'],
+            'usb_connected': usb, 'bluez': state, 'bluetooth_input_nodes': inputs,
+            'wireless_connection_verified': not usb and state['connected'] and bond_ready(state) and bool(inputs)}
+
+
+def connect_devices(kind, serial=None, timeout=30, status_only=False):
+    require_root()
+    bluez = BlueZ()
+    results = []
+    for record in paired_records(kind, serial):
+        adapter = bluez.adapter(record['adapter'])
+        deadline = time.monotonic()+timeout
+        attempted = 0
+        while True:
+            result = paired_device_status(bluez, adapter, record)
+            if status_only or result['wireless_connection_verified'] or time.monotonic() >= deadline:
+                break
+            if not result['usb_connected'] and not result['bluez']['connected']:
+                try:
+                    bluez.connect(adapter, record['address'], max(0.1, min(8, deadline-time.monotonic())))
+                    attempted += 1
+                except Exception:
+                    attempted += 1
+            time.sleep(min(0.5, max(0, deadline-time.monotonic())))
+        result['connect_attempts'] = attempted
+        results.append(result)
+    return {'devices': results, 'all_wireless_verified': all(r['wireless_connection_verified'] for r in results)}
+
+
+def doctor():
+    result = {'version': VERSION, 'platform': sys.platform, 'architecture': platform.machine(),
+              'python': platform.python_version(), 'running_as_root': os.geteuid() == 0,
+              'busctl_available': bool(shutil.which('busctl')),
+              'systemctl_available': bool(shutil.which('systemctl')),
+              'bluez_storage_exists': BLUEZ_ROOT.is_dir(),
+              'usb_devices': {k: len(nodes(k, 0)) for k in PRODUCTS},
+              'bluetooth_adapter_available': False}
+    try:
+        adapter = BlueZ().adapter()
+        result['bluetooth_adapter_available'] = True
+        result['adapter'] = adapter['address']
+    except Exception as error:
+        result['bluetooth_error'] = str(error)
+    result['host_ready'] = (sys.platform == 'linux' and result['busctl_available']
+                            and result['systemctl_available'] and result['bluez_storage_exists']
+                            and result['bluetooth_adapter_available'])
+    result['next_step'] = 'Connect Lightning devices, then run with sudo: apple-magic pair all'
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--version', action='version', version='apple-magic '+VERSION)
     parser.add_argument('--serial', help='select one USB device by serial number')
     sub = parser.add_subparsers(dest='command', required=True)
+    sub.add_parser('doctor', help='check portable runtime and Bluetooth host prerequisites')
     sub.add_parser('info', help='read identity and battery of connected devices (sudo)')
     p = sub.add_parser('name', help='write/read back the device name (sudo); no device restart')
     p.add_argument('device', choices=PRODUCTS)
@@ -319,8 +886,24 @@ def main():
     p.add_argument('device', choices=PRODUCTS)
     p.add_argument('key', nargs='?')
     p.add_argument('value', nargs='?')
+    p = sub.add_parser('pair', help='pair Lightning devices with this Linux Bluetooth host (sudo)')
+    p.add_argument('device', choices=[*PRODUCTS, 'all'])
+    p.add_argument('--adapter', help='Bluetooth adapter address or hciN; defaults to the sole powered adapter')
+    p.add_argument('--check', action='store_true', help='inspect pairing prerequisites without writes')
+    p.add_argument('--allow-bluetooth-restart', action='store_true',
+                   help='allow a necessary key-import restart even with Bluetooth devices connected')
+    p = sub.add_parser('connect', help='connect saved devices after unplugging Lightning, and verify Bluetooth HID (sudo)')
+    p.add_argument('device', choices=[*PRODUCTS, 'all'])
+    p.add_argument('--timeout', type=int, default=30, help='wait up to this many seconds per device (1..120)')
+    p = sub.add_parser('pair-status', help='read Bluetooth/input status for devices previously cable-paired by this tool (sudo)')
+    p.add_argument('device', choices=[*PRODUCTS, 'all'], default='all', nargs='?')
     args = parser.parse_args()
-    if args.command == 'info':
+    if args.command == 'doctor':
+        result = doctor()
+        output(result)
+        if not result['host_ready']:
+            sys.exit(1)
+    elif args.command == 'info':
         output(information(args.serial))
     elif args.command == 'name':
         output(rename(args.device, args.new_name, args.serial))
@@ -339,6 +922,16 @@ def main():
         if (args.key is None) != (args.value is None):
             raise ValueError('Supply both setting name and value, or neither')
         output(settings(args.device, args.key, args.value))
+    elif args.command == 'pair':
+        output(pair_devices(args.device, args.serial, args.adapter, args.check, args.allow_bluetooth_restart))
+    elif args.command in ('connect', 'pair-status'):
+        timeout = getattr(args, 'timeout', 30)
+        if not 1 <= timeout <= 120:
+            parser.error('--timeout must be between 1 and 120 seconds')
+        result = connect_devices(args.device, args.serial, timeout, args.command == 'pair-status')
+        output(result)
+        if args.command == 'connect' and not result['all_wireless_verified']:
+            sys.exit(2)
 
 
 if __name__ == '__main__':

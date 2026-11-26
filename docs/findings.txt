@@ -3,6 +3,7 @@ Verified 2026-11-26
 
 Installed command: /usr/local/bin/apple-magic
 Device-write backups: /var/lib/apple-magic/backups/ (root-only)
+Pairing recovery: /var/lib/apple-magic/pairing-backups/ (root-only, includes keys)
 
 RESULTS
 
@@ -10,7 +11,7 @@ Device                   USB ID       Battery   USB bcdDevice
 Magic Keyboard A1644     05ac:0267     100%      0870
 Magic Trackpad 2          05ac:0265     100%      0871
 
-Personalized device names are omitted from this repository.
+Personalized device names are omitted from this document and portable downloads.
 
 The original names were read directly from HID report 0x34 over Lightning USB.
 They match BlueZ's current cached names. They are independent of the constant
@@ -20,7 +21,9 @@ different Bluetooth version bytes (keyboard 06 02; trackpad 18 03).
 
 Each device accepted a temporary name in report 0x37, returned it in report
 0x37, and published it in report 0x34. The original names were restored and
-the pairing report remained byte-for-byte unchanged. The installed tool's
+the returned pairing report remained byte-for-byte unchanged. Its key field
+is hidden by this firmware, so that comparison cannot establish that the
+underlying stored key was unchanged. The installed tool's
 actual rename routine was tested on both devices, beyond the initial probe.
 
 Trackpad feedback reports 0x22/0x23 were read, changed from medium to low,
@@ -30,7 +33,12 @@ KDE pointerAcceleration was changed from 0.0 to 0.125 and restored to 0.0;
 all exposed desktop settings matched their pre-test values afterward.
 
 These are command/readback tests. The user has not evaluated the haptic feel
-or input behavior during the changes. No device power cycle, host reboot,
+during the changes. Subsequent cable pairing wrote the existing BlueZ link
+keys to both devices. USB readback confirmed the host address while hiding
+the key bytes. After unplugging both cables, BlueZ and Linux input nodes
+confirmed wireless connections, and the user confirmed both devices worked.
+The Bluetooth daemon was not restarted during that live pairing test.
+No device power cycle, host reboot,
 Bluetooth-only command test, driver replacement, or service installation was
 performed. Persistence across device power cycles has not been verified.
 
@@ -44,7 +52,7 @@ Change a device's own name (maximum 63 UTF-8 bytes):
   sudo apple-magic name trackpad "My Trackpad"
 
 Those example names have NOT been applied. The existing names are retained.
-The tool checks name readback and pairing equality, and backs up the prior
+The tool checks name readback and returned pairing-report equality, and backs up the prior
 name reports. It does not reset the device. Bluetooth UI labels may remain
 cached or be overridden by a host-local alias until they refresh/reconnect.
 Do not remove a working pairing just to change a display label.
@@ -111,7 +119,7 @@ REPORT MAP VERIFIED ON THESE DEVICES
 Report  Interface      Direction/tool use       Layout / meaning
 0x34    USB 0          GET                      77 bytes: identity
 0x37    USB 0          GET/SET                  66 bytes: name staging
-0x35    USB 0          internal GET comparison  25 bytes: sensitive pairing
+0x35    USB 0          internal GET / pair SET  25 bytes: sensitive pairing
 0x09    Keyboard USB 1 GET                      4 bytes, observed 09 01 00 00
 0x21    Trackpad USB 2 GET                      2 bytes, host-click mode
 0x22    Trackpad USB 2 GET/SET                  14 bytes, click feedback
@@ -126,7 +134,7 @@ field was independently confirmed by write/readback on both attached models.
 Initially report 0x37 was empty although report 0x34 had a personalized name.
 Clearing 0x37 after a test did not revert the published name. Restoration
 therefore explicitly writes the old name into 0x37. The original names and
-pairing are restored; the staging bytes are now the explicit old names.
+returned pairing report are restored; the staging bytes are now the explicit old names.
 This is why rollback must use the saved report 0x34 name, not merely clear
 report 0x37. The tool never sends the speculative 0xB3 device-reset command.
 
@@ -136,9 +144,53 @@ Medium release: 23 01 14 78 02 00 24 30 06 01 00 18 48 13
 Low click substitutes (15,04,04); low release substitutes (10,00,00).
 These exact report layouts and low/medium readbacks were verified on the test host.
 
-No raw pairing key is printed or saved in this directory. Report 0x35 is
-excluded from the public feature-read command and every write path. Name
-backups include only a digest of the pairing report for integrity comparison.
+PAIRING REPORT 0x35
+
+"USB 0" means the device's management HID interface, not USB bus number 0.
+The 25-byte pairing report includes the report ID itself:
+
+  [0]      0x35: report ID
+  [1:3]    0x01, 0x01: control bytes used for the verified pairing SET
+  [3:9]    six-byte host Bluetooth adapter address, in display order
+  [9:25]   16-byte Bluetooth link key, reversed relative to BlueZ's key string
+
+The control bytes' full vendor-defined semantics have not been decoded.
+Report 0x34 identifies the accessory address; 0x35 selects its Bluetooth
+host and shared credential. This is a bond credential, not a device name or
+user preference. Writing it pairs the accessory with the selected host.
+
+Both tested firmwares return zeroes for [9:25] in GET, even immediately after
+a successful SET. A zero key field is not evidence of no pairing, and exact
+GET comparisons cannot prove the true key unchanged. The pair command checks
+the host/header and any readable key; a successful wireless reconnection
+provides the end-to-end credential check when GET hides the key.
+
+Only the explicit pair command can send report 0x35. General feature reads
+exclude it, and name/haptic writes cannot send it. No raw key is printed or
+saved in this repository. Name backups contain a digest of the returned
+pairing report. Pairing recovery journals deliberately contain credentials
+and remain root-only on the Linux host, outside the portable folder.
+
+Cable pairing commands:
+  sudo apple-magic pair all --check
+  sudo apple-magic pair all
+  # Unplug both cables, keeping both devices powered on.
+  sudo apple-magic connect all
+  sudo apple-magic pair-status all
+
+Existing BlueZ keys are reused. A missing key is generated from OS randomness
+and imported into BlueZ while bluetooth.service is stopped. A restart that
+would interrupt connected Bluetooth devices requires the explicit
+--allow-bluetooth-restart option. BlueZ's CablePairing property remains false;
+its true value relaxes encryption enforcement and is unrelated to this USB
+credential-provisioning mechanism.
+
+The transaction records original host/device state before writes and attempts
+restoration on failure. A previous host's hidden key cannot be recovered
+unless a matching local BlueZ record exists; that rollback limitation is
+reported. Recovery is best-effort, not a guarantee against power loss or
+SIGKILL. New-bond import and failure recovery are tested with simulated
+hardware/services; the live devices reused previously known bonds.
 
 RESTORE SAVED VALUES IF NEEDED
 
@@ -178,16 +230,40 @@ Linux keyboard settings:
 https://github.com/torvalds/linux/blob/master/drivers/hid/hid-apple.c
 The installed driver's own modinfo and live sysfs parameters were also read.
 
+Apple keyboard cable pairing report and BlueZ key byte-order precedent:
+https://github.com/Elter71/magic-keyboard-linux-pair
+The implementation here was written separately, including transaction
+handling and Trackpad 2 support; both SET paths were checked on live devices.
+
+BlueZ storage and device properties:
+https://github.com/bluez/bluez/blob/master/doc/settings-storage.txt
+https://github.com/bluez/bluez/blob/master/doc/org.bluez.Device.rst
+These document startup key loading, storage, and CablePairing's encryption
+implications. Host storage changes are made with the daemon stopped.
+
+systemd busctl typed JSON and D-Bus calls:
+https://www.freedesktop.org/software/systemd/man/latest/busctl.html
+
+Portable runtime and distribution details:
+https://github.com/astral-sh/python-build-standalone/releases/tag/20261124
+https://gregoryszorc.com/docs/python-build-standalone/main/running.html
+
 REPOSITORY CONTENTS
 
-apple-magic                        Installed CLI source, unchanged.
+apple-magic                        CLI source, including explicit cable pairing.
 validation/live-readback-tests.jsonl Sanitized successful installed-tool tests.
+validation/cable-pairing.json       Sanitized pairing and portability evidence.
 docs/findings.txt                  This protocol and verification record.
 README.md                          Installation, examples and limitations.
+docs/portable.md                   Portable deployment and build instructions.
+scripts/build-release.py           Pinned runtime and zipapp packaging.
+packaging/                         Runtime lock, launcher and license notices.
+tests/                             Hardware-free pairing and D-Bus tests.
 
-Raw identity snapshots, device identifiers, private backup files and the
-exploratory hardware probe remain outside this repository.
+Portable downloads use an explicit file list. They exclude identity snapshots,
+device state, private backup files and exploratory hardware probe outputs.
 
 Offline checks also covered UTF-8 byte limits, empty/oversize/control-character
 name rejection, forced name-readback failure and rollback, and exclusion of
-pairing-key reports from backups and writes.
+pairing keys from name backups and general feature commands. Explicit pair
+operations use their separate private recovery files and guarded SET path.

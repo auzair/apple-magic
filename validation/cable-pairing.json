@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "date": "2026-11-26",
+  "version": "0.2.0",
+  "live_cable_pairing": {
+    "devices": [
+      {
+        "kind": "keyboard",
+        "usb_id": "05ac:0267",
+        "key_source": "existing_bluez_key",
+        "usb_set_accepted": true,
+        "usb_readback": "host_match_key_hidden",
+        "bluetooth_after_unplug_verified": true
+      },
+      {
+        "kind": "trackpad",
+        "usb_id": "05ac:0265",
+        "key_source": "existing_bluez_key",
+        "usb_set_accepted": true,
+        "usb_readback": "host_match_key_hidden",
+        "bluetooth_after_unplug_verified": true
+      }
+    ],
+    "bluetooth_service_restarted": false,
+    "both_devices_unplugged_before_wireless_test": true,
+    "matching_bluetooth_input_nodes_present": true,
+    "user_confirmation": "Both work",
+    "keys_or_host_identifiers_in_this_record": false
+  },
+  "portable_validation": {
+    "platform": "Fedora 45 Linux x86_64",
+    "bundled_python": "3.13.18",
+    "source_python": "3.15.2",
+    "host_ready": true,
+    "moved_directory_with_spaces": true,
+    "symlink_launcher": true,
+    "system_python_absent_from_path": true,
+    "python_environment_ignored": true,
+    "source_matches_zipapp": true,
+    "kde_read_and_same_value_write_verified": true,
+    "missing_usb_preflight_fails": true,
+    "portable_and_pyz_wireless_status_passed": true,
+    "devices": [
+      {
+        "kind": "keyboard",
+        "usb_connected": false,
+        "bluez": {
+          "paired": true,
+          "bonded": true,
+          "trusted": true,
+          "blocked": false,
+          "connected": true,
+          "cablepairing": false
+        },
+        "wireless_connection_verified": true
+      },
+      {
+        "kind": "trackpad",
+        "usb_connected": false,
+        "bluez": {
+          "paired": true,
+          "bonded": true,
+          "trusted": true,
+          "blocked": false,
+          "connected": true,
+          "cablepairing": false
+        },
+        "wireless_connection_verified": true
+      }
+    ],
+    "archive_sha256": "b7e9291f64439b2269c1a1eb2429f01a15cb01b2e1b7907b788c8bddb938d711",
+    "pyz_sha256": "359614f693235147c889d20516aef830f67a09fa8cf3421bfc5c29e432898fb1",
+    "tested_at": "2026-11-26T15:55:25.639923+00:00",
+    "kernel": "7.3.4-1.cachyos1.fc45.x86_64",
+    "installed_launcher": "/usr/local/bin/apple-magic",
+    "installed_runtime": "3.13.18",
+    "installed_wireless_status_passed": true,
+    "installed_link_target": "/opt/apple-magic/apple-magic-0.2.0-linux-x86_64/apple-magic",
+    "installed_files_match_final_archive": true
+  },
+  "automated_tests": {
+    "passed": 19,
+    "failed": 0,
+    "runtimes": [
+      "Python 3.9.6 on macOS",
+      "Bundled Python 3.13.18 on Dora"
+    ],
+    "hardware_and_bluez_are_simulated": true,
+    "coverage": [
+      "existing-key reuse",
+      "distinct random keys for new bonds",
+      "BlueZ imports only with service stopped",
+      "restart guard and explicit override",
+      "read-only preflight",
+      "hidden key readback",
+      "device and host rollback",
+      "daemon-start failure recovery",
+      "unknown previous key limitation",
+      "metadata preservation",
+      "private recovery permissions",
+      "secret-free output",
+      "wireless input-node verification",
+      "generic feature pairing guard",
+      "busctl typed JSON and method arguments"
+    ]
+  },
+  "limits": [
+    "Previously unknown-device key import has automated coverage, not a fresh-device hardware trial.",
+    "USB GET hides stored key bytes; successful Bluetooth reconnection is the end-to-end key check.",
+    "Device power-cycle and host reboot persistence were not tested.",
+    "Only Fedora 45 x86_64 and the two listed Lightning models were hardware-tested.",
+    "Portable smoke checks used the existing bonds after successful live cable pairing."
+  ]
+}

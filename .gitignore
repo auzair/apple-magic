@@ -2,7 +2,12 @@ __pycache__/
 *.py[cod]
 .DS_Store
 .venv/
+.build-cache/
+dist/
 backups/
+pairing-backups/
+pairings.json
+pair.lock
 private/
 final-state.json
 *-state.json
