@@ -1,0 +1,21 @@
+{
+  "usb_id": "05ac:0267",
+  "usb_release": "0870",
+  "interface": 1,
+  "report": "0x09",
+  "writes": [
+    {
+      "requested": "09000000",
+      "readback": "09000000",
+      "matches": true
+    },
+    {
+      "requested": "09010000",
+      "readback": "09010000",
+      "matches": true
+    }
+  ],
+  "original_hex": "09010000",
+  "restored_hex": "09010000",
+  "restored": true
+}

@@ -1,0 +1,1181 @@
+{
+  "transport": "AACP L2CAP PSM 0x1001",
+  "receive_mtu": 2582,
+  "information": {
+    "model": "A2096",
+    "manufacturer": "Apple Inc.",
+    "firmware_active": "65.1868046005000000.109",
+    "firmware_pending": "65.1868046005000000.109",
+    "hardware_version": "1.0.0"
+  },
+  "controls": {
+    "0xd": "01000000",
+    "0x1b": "02000000",
+    "0x24": "00030000",
+    "0x18": "00000000",
+    "0x17": "00000000",
+    "0x1f": "50500000"
+  },
+  "battery": [
+    {
+      "component": 1,
+      "type": 1,
+      "percent": 100,
+      "state": 2,
+      "status": 1
+    }
+  ],
+  "wear": [
+    {
+      "phase": "discovery",
+      "raw": [
+        1,
+        1
+      ]
+    }
+  ],
+  "opcodes": {
+    "0x2b": 1,
+    "0xc": 3,
+    "0x1d": 1,
+    "0x9": 6,
+    "0x17": 246,
+    "0x4": 1,
+    "0x6": 1,
+    "0x8": 1,
+    "0xe": 1,
+    "0x2e": 1
+  },
+  "services": {
+    "cma": {
+      "device_id": 3,
+      "descriptor_hex": "0600ff0935a1010923a10085010615ff090d950176b0058102c005200a0e037520b10285020a1b03b1020615ff0a01008503b102850405200a1a03b102c0",
+      "reports": [
+        {
+          "type": "input",
+          "id": "0x01",
+          "bits": 1456,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 1456,
+              "count": 1,
+              "usage_page": "0xff15",
+              "usages": [
+                13
+              ],
+              "flags": "0x2"
+            }
+          ],
+          "bytes_with_id": 183
+        },
+        {
+          "type": "feature",
+          "id": "0x01",
+          "bits": 32,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 32,
+              "count": 1,
+              "usage_page": "0x20",
+              "usages": [
+                782
+              ],
+              "flags": "0x2"
+            }
+          ],
+          "bytes_with_id": 5
+        },
+        {
+          "type": "feature",
+          "id": "0x02",
+          "bits": 32,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 32,
+              "count": 1,
+              "usage_page": "0x20",
+              "usages": [
+                795
+              ],
+              "flags": "0x2"
+            }
+          ],
+          "bytes_with_id": 5
+        },
+        {
+          "type": "feature",
+          "id": "0x03",
+          "bits": 32,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 32,
+              "count": 1,
+              "usage_page": "0xff15",
+              "usages": [
+                1
+              ],
+              "flags": "0x2"
+            }
+          ],
+          "bytes_with_id": 5
+        },
+        {
+          "type": "feature",
+          "id": "0x04",
+          "bits": 32,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 32,
+              "count": 1,
+              "usage_page": "0x20",
+              "usages": [
+                794
+              ],
+              "flags": "0x2"
+            }
+          ],
+          "bytes_with_id": 5
+        }
+      ],
+      "protected_access": true
+    },
+    "devmotion6": {
+      "device_id": 4,
+      "descriptor_hex": "060cff0911a1010600ff0923a10085010615ff0904950175408102060cff090d76b00581028502090e8102c0850105200a0e037520b10285020a1b03b1020615ff0a01008503b102850405200a1a03b10285ff0615ff0a2000750895e0b102c0",
+      "reports": [
+        {
+          "type": "input",
+          "id": "0x01",
+          "bits": 1520,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 64,
+              "count": 1,
+              "usage_page": "0xff15",
+              "usages": [
+                4
+              ],
+              "flags": "0x2"
+            },
+            {
+              "bit_offset": 64,
+              "size": 1456,
+              "count": 1,
+              "usage_page": "0xff0c",
+              "usages": [
+                13
+              ],
+              "flags": "0x2"
+            }
+          ],
+          "bytes_with_id": 191
+        },
+        {
+          "type": "input",
+          "id": "0x02",
+          "bits": 1456,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 1456,
+              "count": 1,
+              "usage_page": "0xff0c",
+              "usages": [
+                14
+              ],
+              "flags": "0x2"
+            }
+          ],
+          "bytes_with_id": 183
+        },
+        {
+          "type": "feature",
+          "id": "0x01",
+          "bits": 32,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 32,
+              "count": 1,
+              "usage_page": "0x20",
+              "usages": [
+                782
+              ],
+              "flags": "0x2"
+            }
+          ],
+          "bytes_with_id": 5
+        },
+        {
+          "type": "feature",
+          "id": "0x02",
+          "bits": 32,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 32,
+              "count": 1,
+              "usage_page": "0x20",
+              "usages": [
+                795
+              ],
+              "flags": "0x2"
+            }
+          ],
+          "bytes_with_id": 5
+        },
+        {
+          "type": "feature",
+          "id": "0x03",
+          "bits": 32,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 32,
+              "count": 1,
+              "usage_page": "0xff15",
+              "usages": [
+                1
+              ],
+              "flags": "0x2"
+            }
+          ],
+          "bytes_with_id": 5
+        },
+        {
+          "type": "feature",
+          "id": "0x04",
+          "bits": 32,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 32,
+              "count": 1,
+              "usage_page": "0x20",
+              "usages": [
+                794
+              ],
+              "flags": "0x2"
+            }
+          ],
+          "bytes_with_id": 5
+        },
+        {
+          "type": "feature",
+          "id": "0xff",
+          "bits": 1792,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 8,
+              "count": 224,
+              "usage_page": "0xff15",
+              "usages": [
+                32
+              ],
+              "flags": "0x2"
+            }
+          ],
+          "bytes_with_id": 225
+        }
+      ],
+      "protected_access": true
+    },
+    "B2PRelayHIDDevice": {
+      "device_id": 5,
+      "descriptor_hex": "06ccff150026ff0075080901a101850209209520822201850309309530822201850409409540822201850509509550822201850609609560822201850709709570822201850809809580822201850909909590822201850a09a095a0822201850b09b095b0822201850c09c095c0822201850d09d095d0822201850e09e095e0822201850f09f0c0",
+      "reports": [
+        {
+          "type": "input",
+          "id": "0x02",
+          "bits": 256,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 8,
+              "count": 32,
+              "usage_page": "0xffcc",
+              "usages": [
+                32
+              ],
+              "flags": "0x122"
+            }
+          ],
+          "bytes_with_id": 33
+        },
+        {
+          "type": "input",
+          "id": "0x03",
+          "bits": 384,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 8,
+              "count": 48,
+              "usage_page": "0xffcc",
+              "usages": [
+                48
+              ],
+              "flags": "0x122"
+            }
+          ],
+          "bytes_with_id": 49
+        },
+        {
+          "type": "input",
+          "id": "0x04",
+          "bits": 512,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 8,
+              "count": 64,
+              "usage_page": "0xffcc",
+              "usages": [
+                64
+              ],
+              "flags": "0x122"
+            }
+          ],
+          "bytes_with_id": 65
+        },
+        {
+          "type": "input",
+          "id": "0x05",
+          "bits": 640,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 8,
+              "count": 80,
+              "usage_page": "0xffcc",
+              "usages": [
+                80
+              ],
+              "flags": "0x122"
+            }
+          ],
+          "bytes_with_id": 81
+        },
+        {
+          "type": "input",
+          "id": "0x06",
+          "bits": 768,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 8,
+              "count": 96,
+              "usage_page": "0xffcc",
+              "usages": [
+                96
+              ],
+              "flags": "0x122"
+            }
+          ],
+          "bytes_with_id": 97
+        },
+        {
+          "type": "input",
+          "id": "0x07",
+          "bits": 896,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 8,
+              "count": 112,
+              "usage_page": "0xffcc",
+              "usages": [
+                112
+              ],
+              "flags": "0x122"
+            }
+          ],
+          "bytes_with_id": 113
+        },
+        {
+          "type": "input",
+          "id": "0x08",
+          "bits": 1024,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 8,
+              "count": 128,
+              "usage_page": "0xffcc",
+              "usages": [
+                128
+              ],
+              "flags": "0x122"
+            }
+          ],
+          "bytes_with_id": 129
+        },
+        {
+          "type": "input",
+          "id": "0x09",
+          "bits": 1152,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 8,
+              "count": 144,
+              "usage_page": "0xffcc",
+              "usages": [
+                144
+              ],
+              "flags": "0x122"
+            }
+          ],
+          "bytes_with_id": 145
+        },
+        {
+          "type": "input",
+          "id": "0x0a",
+          "bits": 1280,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 8,
+              "count": 160,
+              "usage_page": "0xffcc",
+              "usages": [
+                160
+              ],
+              "flags": "0x122"
+            }
+          ],
+          "bytes_with_id": 161
+        },
+        {
+          "type": "input",
+          "id": "0x0b",
+          "bits": 1408,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 8,
+              "count": 176,
+              "usage_page": "0xffcc",
+              "usages": [
+                176
+              ],
+              "flags": "0x122"
+            }
+          ],
+          "bytes_with_id": 177
+        },
+        {
+          "type": "input",
+          "id": "0x0c",
+          "bits": 1536,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 8,
+              "count": 192,
+              "usage_page": "0xffcc",
+              "usages": [
+                192
+              ],
+              "flags": "0x122"
+            }
+          ],
+          "bytes_with_id": 193
+        },
+        {
+          "type": "input",
+          "id": "0x0d",
+          "bits": 1664,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 8,
+              "count": 208,
+              "usage_page": "0xffcc",
+              "usages": [
+                208
+              ],
+              "flags": "0x122"
+            }
+          ],
+          "bytes_with_id": 209
+        },
+        {
+          "type": "input",
+          "id": "0x0e",
+          "bits": 1792,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 8,
+              "count": 224,
+              "usage_page": "0xffcc",
+              "usages": [
+                224
+              ],
+              "flags": "0x122"
+            }
+          ],
+          "bytes_with_id": 225
+        }
+      ],
+      "protected_access": null
+    },
+    "gyro": {
+      "device_id": 2,
+      "descriptor_hex": "0520097aa101850127ffffff7f1700000080550b752095010a570481020a580481020a59048102550e0a34048102060cff0909241445027502810255004501090a7501810275058101090b44751081020600ff0923a1000615ff090275408102c005200a0e037520b10285020a1b03b1020615ff0a01008503b102850405200a1a03b102c0",
+      "reports": [
+        {
+          "type": "input",
+          "id": "0x01",
+          "bits": 216,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 32,
+              "count": 1,
+              "usage_page": "0x20",
+              "usages": [
+                1111
+              ],
+              "flags": "0x2"
+            },
+            {
+              "bit_offset": 32,
+              "size": 32,
+              "count": 1,
+              "usage_page": "0x20",
+              "usages": [
+                1112
+              ],
+              "flags": "0x2"
+            },
+            {
+              "bit_offset": 64,
+              "size": 32,
+              "count": 1,
+              "usage_page": "0x20",
+              "usages": [
+                1113
+              ],
+              "flags": "0x2"
+            },
+            {
+              "bit_offset": 96,
+              "size": 32,
+              "count": 1,
+              "usage_page": "0x20",
+              "usages": [
+                1076
+              ],
+              "flags": "0x2"
+            },
+            {
+              "bit_offset": 128,
+              "size": 2,
+              "count": 1,
+              "usage_page": "0xff0c",
+              "usages": [
+                9
+              ],
+              "flags": "0x2"
+            },
+            {
+              "bit_offset": 130,
+              "size": 1,
+              "count": 1,
+              "usage_page": "0xff0c",
+              "usages": [
+                10
+              ],
+              "flags": "0x2"
+            },
+            {
+              "bit_offset": 131,
+              "size": 5,
+              "count": 1,
+              "usage_page": "0xff0c",
+              "usages": [],
+              "flags": "0x1"
+            },
+            {
+              "bit_offset": 136,
+              "size": 16,
+              "count": 1,
+              "usage_page": "0xff0c",
+              "usages": [
+                11
+              ],
+              "flags": "0x2"
+            },
+            {
+              "bit_offset": 152,
+              "size": 64,
+              "count": 1,
+              "usage_page": "0xff15",
+              "usages": [
+                2
+              ],
+              "flags": "0x2"
+            }
+          ],
+          "bytes_with_id": 28
+        },
+        {
+          "type": "feature",
+          "id": "0x01",
+          "bits": 32,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 32,
+              "count": 1,
+              "usage_page": "0x20",
+              "usages": [
+                782
+              ],
+              "flags": "0x2"
+            }
+          ],
+          "bytes_with_id": 5
+        },
+        {
+          "type": "feature",
+          "id": "0x02",
+          "bits": 32,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 32,
+              "count": 1,
+              "usage_page": "0x20",
+              "usages": [
+                795
+              ],
+              "flags": "0x2"
+            }
+          ],
+          "bytes_with_id": 5
+        },
+        {
+          "type": "feature",
+          "id": "0x03",
+          "bits": 32,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 32,
+              "count": 1,
+              "usage_page": "0xff15",
+              "usages": [
+                1
+              ],
+              "flags": "0x2"
+            }
+          ],
+          "bytes_with_id": 5
+        },
+        {
+          "type": "feature",
+          "id": "0x04",
+          "bits": 32,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 32,
+              "count": 1,
+              "usage_page": "0x20",
+              "usages": [
+                794
+              ],
+              "flags": "0x2"
+            }
+          ],
+          "bytes_with_id": 5
+        }
+      ],
+      "protected_access": true
+    },
+    "accel": {
+      "device_id": 1,
+      "descriptor_hex": "05200973a101850127ffffff7f1700000080550b0a53047520950181020a540481020a55048102550e0a34048102060cff0909241445027502810255004501090a7501810275058101090b44751081020600ff0923a1000615ff090275408102c005200a0e037520b10285020a1b03b1020615ff0a01008503b102850405200a1a03b102c0",
+      "reports": [
+        {
+          "type": "input",
+          "id": "0x01",
+          "bits": 216,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 32,
+              "count": 1,
+              "usage_page": "0x20",
+              "usages": [
+                1107
+              ],
+              "flags": "0x2"
+            },
+            {
+              "bit_offset": 32,
+              "size": 32,
+              "count": 1,
+              "usage_page": "0x20",
+              "usages": [
+                1108
+              ],
+              "flags": "0x2"
+            },
+            {
+              "bit_offset": 64,
+              "size": 32,
+              "count": 1,
+              "usage_page": "0x20",
+              "usages": [
+                1109
+              ],
+              "flags": "0x2"
+            },
+            {
+              "bit_offset": 96,
+              "size": 32,
+              "count": 1,
+              "usage_page": "0x20",
+              "usages": [
+                1076
+              ],
+              "flags": "0x2"
+            },
+            {
+              "bit_offset": 128,
+              "size": 2,
+              "count": 1,
+              "usage_page": "0xff0c",
+              "usages": [
+                9
+              ],
+              "flags": "0x2"
+            },
+            {
+              "bit_offset": 130,
+              "size": 1,
+              "count": 1,
+              "usage_page": "0xff0c",
+              "usages": [
+                10
+              ],
+              "flags": "0x2"
+            },
+            {
+              "bit_offset": 131,
+              "size": 5,
+              "count": 1,
+              "usage_page": "0xff0c",
+              "usages": [],
+              "flags": "0x1"
+            },
+            {
+              "bit_offset": 136,
+              "size": 16,
+              "count": 1,
+              "usage_page": "0xff0c",
+              "usages": [
+                11
+              ],
+              "flags": "0x2"
+            },
+            {
+              "bit_offset": 152,
+              "size": 64,
+              "count": 1,
+              "usage_page": "0xff15",
+              "usages": [
+                2
+              ],
+              "flags": "0x2"
+            }
+          ],
+          "bytes_with_id": 28
+        },
+        {
+          "type": "feature",
+          "id": "0x01",
+          "bits": 32,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 32,
+              "count": 1,
+              "usage_page": "0x20",
+              "usages": [
+                782
+              ],
+              "flags": "0x2"
+            }
+          ],
+          "bytes_with_id": 5
+        },
+        {
+          "type": "feature",
+          "id": "0x02",
+          "bits": 32,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 32,
+              "count": 1,
+              "usage_page": "0x20",
+              "usages": [
+                795
+              ],
+              "flags": "0x2"
+            }
+          ],
+          "bytes_with_id": 5
+        },
+        {
+          "type": "feature",
+          "id": "0x03",
+          "bits": 32,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 32,
+              "count": 1,
+              "usage_page": "0xff15",
+              "usages": [
+                1
+              ],
+              "flags": "0x2"
+            }
+          ],
+          "bytes_with_id": 5
+        },
+        {
+          "type": "feature",
+          "id": "0x04",
+          "bits": 32,
+          "fields": [
+            {
+              "bit_offset": 0,
+              "size": 32,
+              "count": 1,
+              "usage_page": "0x20",
+              "usages": [
+                794
+              ],
+              "flags": "0x2"
+            }
+          ],
+          "bytes_with_id": 5
+        }
+      ],
+      "protected_access": true
+    }
+  },
+  "reads": [
+    {
+      "service": "cma",
+      "type": "input",
+      "report_id": 1,
+      "descriptor_bytes_with_id": 183,
+      "received": false
+    },
+    {
+      "service": "cma",
+      "type": "feature",
+      "report_id": 1,
+      "descriptor_bytes_with_id": 5,
+      "received": true,
+      "header": "0x280503",
+      "response_bytes": 6,
+      "prefix_hex": "0001",
+      "matching_report_id": true,
+      "value_u32": 0
+    },
+    {
+      "service": "cma",
+      "type": "feature",
+      "report_id": 2,
+      "descriptor_bytes_with_id": 5,
+      "received": true,
+      "header": "0x280503",
+      "response_bytes": 6,
+      "prefix_hex": "0002",
+      "matching_report_id": true,
+      "value_u32": 0
+    },
+    {
+      "service": "cma",
+      "type": "feature",
+      "report_id": 3,
+      "descriptor_bytes_with_id": 5,
+      "received": true,
+      "header": "0x280503",
+      "response_bytes": 6,
+      "prefix_hex": "0003",
+      "matching_report_id": true,
+      "value_u32": 1
+    },
+    {
+      "service": "cma",
+      "type": "feature",
+      "report_id": 4,
+      "descriptor_bytes_with_id": 5,
+      "received": true,
+      "header": "0x280503",
+      "response_bytes": 6,
+      "prefix_hex": "0004",
+      "matching_report_id": true,
+      "value_u32": 5
+    },
+    {
+      "service": "devmotion6",
+      "type": "input",
+      "report_id": 1,
+      "descriptor_bytes_with_id": 191,
+      "received": false
+    },
+    {
+      "service": "devmotion6",
+      "type": "input",
+      "report_id": 2,
+      "descriptor_bytes_with_id": 183,
+      "received": false
+    },
+    {
+      "service": "devmotion6",
+      "type": "feature",
+      "report_id": 1,
+      "descriptor_bytes_with_id": 5,
+      "received": true,
+      "header": "0x280504",
+      "response_bytes": 6,
+      "prefix_hex": "0001",
+      "matching_report_id": true,
+      "value_u32": 0
+    },
+    {
+      "service": "devmotion6",
+      "type": "feature",
+      "report_id": 2,
+      "descriptor_bytes_with_id": 5,
+      "received": true,
+      "header": "0x280504",
+      "response_bytes": 6,
+      "prefix_hex": "0002",
+      "matching_report_id": true,
+      "value_u32": 0
+    },
+    {
+      "service": "devmotion6",
+      "type": "feature",
+      "report_id": 3,
+      "descriptor_bytes_with_id": 5,
+      "received": true,
+      "header": "0x280504",
+      "response_bytes": 6,
+      "prefix_hex": "0003",
+      "matching_report_id": true,
+      "value_u32": 1
+    },
+    {
+      "service": "devmotion6",
+      "type": "feature",
+      "report_id": 4,
+      "descriptor_bytes_with_id": 5,
+      "received": true,
+      "header": "0x280504",
+      "response_bytes": 6,
+      "prefix_hex": "0004",
+      "matching_report_id": true,
+      "value_u32": 0
+    },
+    {
+      "service": "devmotion6",
+      "type": "feature",
+      "report_id": 255,
+      "descriptor_bytes_with_id": 225,
+      "received": true,
+      "header": "0x680284",
+      "response_bytes": 1,
+      "prefix_hex": "00",
+      "matching_report_id": false
+    },
+    {
+      "service": "gyro",
+      "type": "input",
+      "report_id": 1,
+      "descriptor_bytes_with_id": 28,
+      "received": false
+    },
+    {
+      "service": "gyro",
+      "type": "feature",
+      "report_id": 1,
+      "descriptor_bytes_with_id": 5,
+      "received": true,
+      "header": "0x280502",
+      "response_bytes": 6,
+      "prefix_hex": "0001",
+      "matching_report_id": true,
+      "value_u32": 0
+    },
+    {
+      "service": "gyro",
+      "type": "feature",
+      "report_id": 2,
+      "descriptor_bytes_with_id": 5,
+      "received": true,
+      "header": "0x280502",
+      "response_bytes": 6,
+      "prefix_hex": "0002",
+      "matching_report_id": true,
+      "value_u32": 0
+    },
+    {
+      "service": "gyro",
+      "type": "feature",
+      "report_id": 3,
+      "descriptor_bytes_with_id": 5,
+      "received": true,
+      "header": "0x280502",
+      "response_bytes": 6,
+      "prefix_hex": "0003",
+      "matching_report_id": true,
+      "value_u32": 1
+    },
+    {
+      "service": "gyro",
+      "type": "feature",
+      "report_id": 4,
+      "descriptor_bytes_with_id": 5,
+      "received": true,
+      "header": "0x280502",
+      "response_bytes": 6,
+      "prefix_hex": "0004",
+      "matching_report_id": true,
+      "value_u32": 50
+    },
+    {
+      "service": "accel",
+      "type": "input",
+      "report_id": 1,
+      "descriptor_bytes_with_id": 28,
+      "received": false
+    },
+    {
+      "service": "accel",
+      "type": "feature",
+      "report_id": 1,
+      "descriptor_bytes_with_id": 5,
+      "received": true,
+      "header": "0x280501",
+      "response_bytes": 6,
+      "prefix_hex": "0001",
+      "matching_report_id": true,
+      "value_u32": 0
+    },
+    {
+      "service": "accel",
+      "type": "feature",
+      "report_id": 2,
+      "descriptor_bytes_with_id": 5,
+      "received": true,
+      "header": "0x280501",
+      "response_bytes": 6,
+      "prefix_hex": "0002",
+      "matching_report_id": true,
+      "value_u32": 0
+    },
+    {
+      "service": "accel",
+      "type": "feature",
+      "report_id": 3,
+      "descriptor_bytes_with_id": 5,
+      "received": true,
+      "header": "0x280501",
+      "response_bytes": 6,
+      "prefix_hex": "0003",
+      "matching_report_id": true,
+      "value_u32": 1
+    },
+    {
+      "service": "accel",
+      "type": "feature",
+      "report_id": 4,
+      "descriptor_bytes_with_id": 5,
+      "received": true,
+      "header": "0x280501",
+      "response_bytes": 6,
+      "prefix_hex": "0004",
+      "matching_report_id": true,
+      "value_u32": 50
+    }
+  ],
+  "trials": [
+    {
+      "kind": "motion",
+      "service": "devmotion6",
+      "original_interval": 0,
+      "temporary_interval_us": 100000,
+      "write_readback_ok": true,
+      "restore_readback_ok": true,
+      "samples": 69,
+      "payload_lengths": {
+        "59": 69
+      },
+      "median_interval_seconds": 0.10002145899989046,
+      "distinct_payloads": 69
+    },
+    {
+      "kind": "motion",
+      "service": "gyro",
+      "original_interval": 0,
+      "temporary_interval_us": 100000,
+      "write_readback_ok": true,
+      "restore_readback_ok": true,
+      "samples": 69,
+      "payload_lengths": {
+        "29": 69
+      },
+      "median_interval_seconds": 0.10000709849964551,
+      "distinct_payloads": 69
+    },
+    {
+      "kind": "motion",
+      "service": "accel",
+      "original_interval": 0,
+      "temporary_interval_us": 100000,
+      "write_readback_ok": true,
+      "restore_readback_ok": true,
+      "samples": 69,
+      "payload_lengths": {
+        "29": 69
+      },
+      "median_interval_seconds": 0.10001650999993217,
+      "distinct_payloads": 69
+    },
+    {
+      "kind": "listening_mode",
+      "original": 1,
+      "phases": [
+        {
+          "mode": 1,
+          "name": "off",
+          "notification_matches": false
+        }
+      ],
+      "restore_notification_matches": false
+    }
+  ],
+  "errors": [
+    "RuntimeError: Listening-mode restore not verified"
+  ]
+}

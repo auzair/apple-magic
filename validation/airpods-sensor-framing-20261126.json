@@ -1,0 +1,398 @@
+[
+  {
+    "trial_index": 1,
+    "sensors": [
+      {
+        "phase": "motion_devmotion6",
+        "service": "devmotion6",
+        "payload_lengths": {
+          "59": 69
+        },
+        "report_ids": {
+          "0x1": 69
+        },
+        "input_reports_per_frame": {
+          "1": 69
+        },
+        "frame_interval_median_seconds": 0.1000208854675293
+      },
+      {
+        "phase": "motion_gyro",
+        "service": "gyro",
+        "payload_lengths": {
+          "29": 69
+        },
+        "report_ids": {
+          "0x1": 69
+        },
+        "input_reports_per_frame": {
+          "1": 69
+        },
+        "frame_interval_median_seconds": 0.10001277923583984,
+        "xyz_raw_min": [
+          36239,
+          -48322,
+          -60856
+        ],
+        "xyz_raw_max": [
+          65034,
+          -18100,
+          -24863
+        ],
+        "vector_norm_raw_median": 73896.57845259144
+      },
+      {
+        "phase": "motion_accel",
+        "service": "accel",
+        "payload_lengths": {
+          "29": 69
+        },
+        "report_ids": {
+          "0x1": 69
+        },
+        "input_reports_per_frame": {
+          "2": 1,
+          "1": 67
+        },
+        "frame_interval_median_seconds": 0.10001158714294434,
+        "xyz_raw_min": [
+          -7486,
+          -38057,
+          92517
+        ],
+        "xyz_raw_max": [
+          -7068,
+          -37693,
+          92881
+        ],
+        "vector_norm_raw_median": 100438.51223509834
+      }
+    ]
+  },
+  {
+    "trial_index": 2,
+    "sensors": [
+      {
+        "phase": "motion_cma",
+        "service": "cma",
+        "payload_lengths": {
+          "130": 1,
+          "26": 1
+        },
+        "report_ids": {
+          "0x1": 2
+        },
+        "input_reports_per_frame": {
+          "2": 1
+        },
+        "frame_interval_median_seconds": null
+      },
+      {
+        "phase": "restore_cma",
+        "service": "accel",
+        "payload_lengths": {
+          "29": 8
+        },
+        "report_ids": {
+          "0x1": 8
+        },
+        "input_reports_per_frame": {
+          "1": 8
+        },
+        "frame_interval_median_seconds": 0.10000491142272949,
+        "xyz_raw_min": [
+          -7364,
+          -38080,
+          92645
+        ],
+        "xyz_raw_max": [
+          -7067,
+          -37887,
+          92834
+        ],
+        "vector_norm_raw_median": 100443.51200150349
+      },
+      {
+        "phase": "accel_latency_0",
+        "service": "accel",
+        "payload_lengths": {
+          "29": 69
+        },
+        "report_ids": {
+          "0x1": 69
+        },
+        "input_reports_per_frame": {
+          "1": 67,
+          "2": 1
+        },
+        "frame_interval_median_seconds": 0.10001134872436523,
+        "xyz_raw_min": [
+          -7413,
+          -38276,
+          92468
+        ],
+        "xyz_raw_max": [
+          -6974,
+          -37813,
+          92939
+        ],
+        "vector_norm_raw_median": 100445.45242070445
+      },
+      {
+        "phase": "accel_latency_500000",
+        "service": "accel",
+        "payload_lengths": {
+          "29": 69
+        },
+        "report_ids": {
+          "0x1": 69
+        },
+        "input_reports_per_frame": {
+          "1": 69
+        },
+        "frame_interval_median_seconds": 0.1498790979385376,
+        "xyz_raw_min": [
+          -7438,
+          -38202,
+          92549
+        ],
+        "xyz_raw_max": [
+          -7020,
+          -37789,
+          92864
+        ],
+        "vector_norm_raw_median": 100466.5891279285
+      },
+      {
+        "phase": "restore_batching",
+        "service": "accel",
+        "payload_lengths": {
+          "29": 10
+        },
+        "report_ids": {
+          "0x1": 10
+        },
+        "input_reports_per_frame": {
+          "1": 10
+        },
+        "frame_interval_median_seconds": 0.1000058650970459,
+        "xyz_raw_min": [
+          -7267,
+          -38131,
+          92671
+        ],
+        "xyz_raw_max": [
+          -7070,
+          -37887,
+          92938
+        ],
+        "vector_norm_raw_median": 100497.73378165453
+      }
+    ]
+  },
+  {
+    "trial_index": 3,
+    "sensors": [
+      {
+        "phase": "discovery",
+        "service": "accel",
+        "payload_lengths": {
+          "29": 8
+        },
+        "report_ids": {
+          "0x1": 8
+        },
+        "input_reports_per_frame": {
+          "1": 8
+        },
+        "frame_interval_median_seconds": 0.09999465942382812,
+        "xyz_raw_min": [
+          -7314,
+          -38082,
+          92665
+        ],
+        "xyz_raw_max": [
+          -7117,
+          -37888,
+          92793
+        ],
+        "vector_norm_raw_median": 100446.24302580958
+      },
+      {
+        "phase": "configure_batch_0",
+        "service": "accel",
+        "payload_lengths": {
+          "29": 19
+        },
+        "report_ids": {
+          "0x1": 19
+        },
+        "input_reports_per_frame": {
+          "1": 19
+        },
+        "frame_interval_median_seconds": 0.10001206398010254,
+        "xyz_raw_min": [
+          -7342,
+          -38155,
+          92597
+        ],
+        "xyz_raw_max": [
+          -7073,
+          -37862,
+          92893
+        ],
+        "vector_norm_raw_median": 100500.44939700518
+      },
+      {
+        "phase": "accel_latency_0_0",
+        "service": "accel",
+        "payload_lengths": {
+          "29": 60
+        },
+        "report_ids": {
+          "0x1": 60
+        },
+        "input_reports_per_frame": {
+          "1": 60
+        },
+        "frame_interval_median_seconds": 0.10001015663146973,
+        "xyz_raw_min": [
+          -7540,
+          -38321,
+          92404
+        ],
+        "xyz_raw_max": [
+          -6844,
+          -37764,
+          92976
+        ],
+        "vector_norm_raw_median": 100461.59237896904
+      },
+      {
+        "phase": "configure_batch_1",
+        "service": "accel",
+        "payload_lengths": {
+          "29": 20
+        },
+        "report_ids": {
+          "0x1": 20
+        },
+        "input_reports_per_frame": {
+          "1": 20
+        },
+        "frame_interval_median_seconds": 0.14981722831726074,
+        "xyz_raw_min": [
+          -7767,
+          -38331,
+          92098
+        ],
+        "xyz_raw_max": [
+          -7140,
+          -37742,
+          93385
+        ],
+        "vector_norm_raw_median": 100484.86759209624
+      },
+      {
+        "phase": "accel_latency_1_500000",
+        "service": "accel",
+        "payload_lengths": {
+          "29": 59
+        },
+        "report_ids": {
+          "0x1": 59
+        },
+        "input_reports_per_frame": {
+          "1": 59
+        },
+        "frame_interval_median_seconds": 0.15072929859161377,
+        "xyz_raw_min": [
+          -7390,
+          -38131,
+          92529
+        ],
+        "xyz_raw_max": [
+          -6951,
+          -37742,
+          92939
+        ],
+        "vector_norm_raw_median": 100438.51983178566
+      },
+      {
+        "phase": "configure_batch_2",
+        "service": "accel",
+        "payload_lengths": {
+          "29": 20
+        },
+        "report_ids": {
+          "0x1": 20
+        },
+        "input_reports_per_frame": {
+          "1": 20
+        },
+        "frame_interval_median_seconds": 0.10007095336914062,
+        "xyz_raw_min": [
+          -7316,
+          -38057,
+          92591
+        ],
+        "xyz_raw_max": [
+          -7047,
+          -37789,
+          92868
+        ],
+        "vector_norm_raw_median": 100449.04271610155
+      },
+      {
+        "phase": "accel_latency_2_0",
+        "service": "accel",
+        "payload_lengths": {
+          "29": 60
+        },
+        "report_ids": {
+          "0x1": 60
+        },
+        "input_reports_per_frame": {
+          "1": 60
+        },
+        "frame_interval_median_seconds": 0.1000216007232666,
+        "xyz_raw_min": [
+          -7433,
+          -38106,
+          92521
+        ],
+        "xyz_raw_max": [
+          -6827,
+          -37742,
+          92965
+        ],
+        "vector_norm_raw_median": 100439.32307683879
+      },
+      {
+        "phase": "restore_batching",
+        "service": "accel",
+        "payload_lengths": {
+          "29": 9
+        },
+        "report_ids": {
+          "0x1": 9
+        },
+        "input_reports_per_frame": {
+          "1": 9
+        },
+        "frame_interval_median_seconds": 0.10005855560302734,
+        "xyz_raw_min": [
+          -7410,
+          -38105,
+          92590
+        ],
+        "xyz_raw_max": [
+          -7024,
+          -37839,
+          92846
+        ],
+        "vector_norm_raw_median": 100441.81309096327
+      }
+    ]
+  }
+]

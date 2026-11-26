@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-PRODUCTS = {'0267': 'keyboard', '0265': 'trackpad'}
+PRODUCTS = {'0267': 'keyboard', '0265': 'trackpad', '1109': 'airpods_max'}
 
 
 def reports(raw):

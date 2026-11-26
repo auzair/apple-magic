@@ -1,0 +1,21 @@
+{
+  "reports": [
+    {
+      "interface": 0,
+      "id": "0x95",
+      "hex": "951e00"
+    },
+    {
+      "interface": 0,
+      "id": "0x97",
+      "hex": "970000"
+    },
+    {
+      "interface": 1,
+      "id": "0x9",
+      "hex": "09010000"
+    }
+  ],
+  "bluetooth_service": "active",
+  "bluetooth_main_pid": "1090"
+}

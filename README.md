@@ -216,12 +216,25 @@ results from the installed tool. [Cable pairing validation](validation/cable-pai
 separates live checks from simulated failure tests. The [full findings](docs/findings.txt) record
 report layouts, rollback behavior, command examples, and research sources.
 
-Perceived haptic feel was not evaluated. Full device power-cycle and host
+The later three-pulse trackpad experiment was felt by the user, who confirmed
+normal clicking afterward; profile feel was not comparatively evaluated.
+Full device power-cycle and host
 reboot persistence remains untested. The live pairing test reused existing
 bonds; importing a previously unknown device's new key is covered by offline
 tests, not a fresh-device hardware trial. Name and haptic control over
 Bluetooth, and other product IDs, are not covered. No reset command, firmware
 update, driver replacement, background service, or udev rule is installed.
+
+## Further HID research
+
+[Keyboard controls and AirPods Max exploration](docs/keyboard-airpods-exploration-20261126.md)
+documents the keyboard's status-report interval, Caps Lock flag, additional
+readable reports, and AirPods Max A2096 sensor streams, latency and ANC controls.
+The bounded experiments restore original settings and retain raw data only in
+root-only host journals. AirPods research uses an existing Bluetooth bond;
+the portable pairing release still supports the Magic keyboard and trackpad.
+
+See also the [trackpad pressure, haptics and report-rate experiments](docs/hid-exploration-20261126.md).
 
 ## Remove
 
