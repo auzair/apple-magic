@@ -1,0 +1,32 @@
+{
+  "duration_seconds": 30,
+  "pulses_requested": 3,
+  "pulse_write_lengths": [
+    14,
+    14,
+    14
+  ],
+  "host_click_enabled_verified": true,
+  "reports": {
+    "interface1/0x02": 2043
+  },
+  "report_lengths": {
+    "interface1/0x02": [
+      21,
+      30,
+      39
+    ]
+  },
+  "contacts": {
+    "1": 1514,
+    "2": 110,
+    "3": 419
+  },
+  "pressure_samples": 2991,
+  "pressure_min": 0,
+  "pressure_max": 119,
+  "interval_samples": 2042,
+  "median_active_interval_ms": 11.025899500509695,
+  "settings_restored": true,
+  "user_feedback": "Felt all three; clicking normal"
+}

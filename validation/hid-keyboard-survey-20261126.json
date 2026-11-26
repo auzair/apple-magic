@@ -1,0 +1,1325 @@
+[
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x1",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x2",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x3",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x4",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x5",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x6",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x7",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x8",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x9",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0xa",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0xb",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0xc",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0xd",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0xe",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0xf",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x10",
+    "length": 26,
+    "id_matches": true
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x11",
+    "length": 18,
+    "id_matches": true
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x12",
+    "length": 18,
+    "id_matches": true
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x13",
+    "length": 2,
+    "id_matches": true
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x14",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x15",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x16",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x17",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x18",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x19",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x1a",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x1b",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x1c",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x1d",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x1e",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x1f",
+    "length": 4,
+    "id_matches": true
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x20",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x21",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x22",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x23",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x24",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x25",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x26",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x27",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x28",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x29",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x2a",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x2b",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x2c",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x2d",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x2e",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x2f",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x90",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x91",
+    "length": 2,
+    "id_matches": true
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x92",
+    "length": 3,
+    "id_matches": true
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x93",
+    "length": 3,
+    "id_matches": true
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x94",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x95",
+    "length": 3,
+    "id_matches": true
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x96",
+    "length": 2,
+    "id_matches": true
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x97",
+    "length": 3,
+    "id_matches": true
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x98",
+    "length": 2,
+    "id_matches": true
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x99",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x9a",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x9b",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x9c",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x9d",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x9e",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 0,
+    "id": "0x9f",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x1",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x2",
+    "length": 25,
+    "id_matches": true
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x3",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x4",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x5",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x6",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x7",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x8",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x9",
+    "length": 4,
+    "id_matches": true
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0xa",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0xb",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0xc",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0xd",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0xe",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0xf",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x10",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x11",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x12",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x13",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x14",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x15",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x16",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x17",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x18",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x19",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x1a",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x1b",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x1c",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x1d",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x1e",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x1f",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x20",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x21",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x22",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x23",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x24",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x25",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x26",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x27",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x28",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x29",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x2a",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x2b",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x2c",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x2d",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x2e",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x2f",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x90",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x91",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x92",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x93",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x94",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x95",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x96",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x97",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x98",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x99",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x9a",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x9b",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x9c",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x9d",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x9e",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 1,
+    "id": "0x9f",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x1",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x2",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x3",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x4",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x5",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x6",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x7",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x8",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x9",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0xa",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0xb",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0xc",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0xd",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0xe",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0xf",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x10",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x11",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x12",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x13",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x14",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x15",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x16",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x17",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x18",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x19",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x1a",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x1b",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x1c",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x1d",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x1e",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x1f",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x20",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x21",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x22",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x23",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x24",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x25",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x26",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x27",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x28",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x29",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x2a",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x2b",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x2c",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x2d",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x2e",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x2f",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x90",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x91",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x92",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x93",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x94",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x95",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x96",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x97",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x98",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x99",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x9a",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x9b",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x9c",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x9d",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x9e",
+    "errno": 32,
+    "error": "EPIPE"
+  },
+  {
+    "kind": "keyboard",
+    "interface": 2,
+    "id": "0x9f",
+    "errno": 32,
+    "error": "EPIPE"
+  }
+]

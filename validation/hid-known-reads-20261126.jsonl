@@ -1,0 +1,12 @@
+{"kind": "keyboard", "interface": 0, "report_type": 1, "report_id": "0x90", "status": "ok", "length": 3, "id_matches": true, "hex": "90 03 64", "duration_ms": 102.607}
+{"kind": "keyboard", "interface": 1, "report_type": 3, "report_id": "0x9", "status": "ok", "length": 4, "id_matches": true, "hex": "09 01 00 00", "duration_ms": 68.411}
+{"kind": "trackpad", "interface": 0, "report_type": 1, "report_id": "0x90", "status": "ok", "length": 3, "id_matches": true, "hex": "90 03 64", "duration_ms": 63.477}
+{"kind": "trackpad", "interface": 0, "report_type": 3, "report_id": "0x99", "status": "error", "errno": 32, "error": "EPIPE", "duration_ms": 65.322}
+{"kind": "trackpad", "interface": 0, "report_type": 3, "report_id": "0xd9", "status": "error", "errno": 32, "error": "EPIPE", "duration_ms": 65.955}
+{"kind": "trackpad", "interface": 1, "report_type": 3, "report_id": "0x2", "status": "ok", "length": 2, "id_matches": true, "hex": "02 01", "duration_ms": 68.382}
+{"kind": "trackpad", "interface": 1, "report_type": 3, "report_id": "0x99", "status": "ok", "length": 3, "id_matches": true, "hex": "99 f2 2b", "duration_ms": 72.012}
+{"kind": "trackpad", "interface": 1, "report_type": 3, "report_id": "0xd9", "status": "ok", "length": 17, "id_matches": true, "hex": "d9 f0 3c 00 00 20 2b 00 00 44 e3 52 ff bd 1e e4 26", "duration_ms": 69.555}
+{"kind": "trackpad", "interface": 2, "report_type": 3, "report_id": "0x21", "status": "ok", "length": 2, "id_matches": true, "hex": "21 00", "duration_ms": 108.515}
+{"kind": "trackpad", "interface": 2, "report_type": 3, "report_id": "0x22", "status": "ok", "length": 14, "id_matches": true, "hex": "22 01 17 78 02 06 24 30 06 01 06 18 48 13", "duration_ms": 109.349}
+{"kind": "trackpad", "interface": 2, "report_type": 3, "report_id": "0x23", "status": "ok", "length": 14, "id_matches": true, "hex": "23 01 14 78 02 00 24 30 06 01 00 18 48 13", "duration_ms": 128.562}
+{"kind": "trackpad", "interface": 2, "report_type": 3, "report_id": "0x99", "status": "error", "errno": 32, "error": "EPIPE", "duration_ms": 130.766}

@@ -174,6 +174,12 @@ HID node numbers are discovered from sysfs rather than hardcoded.
 
 ## Verification and limits
 
+Further [HID exploration on November 26](docs/hid-exploration-20261126.md)
+demonstrated manual trackpad pulses, reversible host-click mode, a faster
+Lightning USB report rate, sensor-geometry reads, and additional keyboard
+identity/telemetry reports. Reproducible experiments live in `research/`;
+the v0.2.0 portable release does not include these experimental controls.
+
 Verified on Fedora 45 with kernel `7.3.4-1.cachyos1.fc45.x86_64` on
 November 26, 2026:
 
