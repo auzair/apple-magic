@@ -1,0 +1,3873 @@
+{
+  "schema": 1,
+  "build": "6F25",
+  "scope": "offline selected functions with modeled peripherals",
+  "ioe1_sha256": "633419aca1687a4dacbcdde948daa2613845fd0782af222a6160cd62b5f1e05b",
+  "rkos_sha256": "09b9957a5b906d7dae62def086bd0422d926e655691096b118c0539e89ba3780",
+  "unicorn_version": "2.1.4",
+  "code_patches": false,
+  "instruction_limit_per_call": 100000,
+  "timeout_us_per_call": 1000000,
+  "hooks": {
+    "ioe1": {
+      "0x08003eb4": "synthetic Tristar register transfers",
+      "0x08002644": "record event; do not run scheduler"
+    },
+    "rkos": {
+      "0x000aa1bc": "record peripheral register write; return success",
+      "0x000aa294": "synthetic peripheral status/RX FIFO",
+      "0x000c7464": "record delay argument; no wait",
+      "0x000c82a6": "discard log output",
+      "0x000aa73c": "observe arguments; execute original instructions"
+    }
+  },
+  "rkos_ram": "zeroed except reviewed enable bit; not a full boot",
+  "synthetic_cable_id_notice": "04f100000000 is a public generic accessory example, not an owner cable capture",
+  "cached_id": [
+    {
+      "case": "synthetic_id",
+      "returned": 1,
+      "output_hex": "04f100000000",
+      "transfers": [
+        {
+          "bus": 1,
+          "address_argument": "0x34",
+          "tx_hex": "0c",
+          "rx_length": 1,
+          "modeled_failure": false,
+          "rx_hex": "80"
+        },
+        {
+          "bus": 1,
+          "address_argument": "0x34",
+          "tx_hex": "20",
+          "rx_length": 1,
+          "modeled_failure": false,
+          "rx_hex": "75"
+        },
+        {
+          "bus": 1,
+          "address_argument": "0x34",
+          "tx_hex": "21",
+          "rx_length": 6,
+          "modeled_failure": false,
+          "rx_hex": "04f100000000"
+        }
+      ]
+    },
+    {
+      "case": "unplugged",
+      "returned": 0,
+      "output_hex": "000000000000",
+      "transfers": [
+        {
+          "bus": 1,
+          "address_argument": "0x34",
+          "tx_hex": "0c",
+          "rx_length": 1,
+          "modeled_failure": false,
+          "rx_hex": "00"
+        }
+      ]
+    },
+    {
+      "case": "other_response",
+      "returned": 0,
+      "output_hex": "770000000000",
+      "transfers": [
+        {
+          "bus": 1,
+          "address_argument": "0x34",
+          "tx_hex": "0c",
+          "rx_length": 1,
+          "modeled_failure": false,
+          "rx_hex": "80"
+        },
+        {
+          "bus": 1,
+          "address_argument": "0x34",
+          "tx_hex": "20",
+          "rx_length": 1,
+          "modeled_failure": false,
+          "rx_hex": "77"
+        }
+      ]
+    },
+    {
+      "case": "status_read_failure",
+      "returned": 0,
+      "output_hex": "000000000000",
+      "transfers": [
+        {
+          "bus": 1,
+          "address_argument": "0x34",
+          "tx_hex": "0c",
+          "rx_length": 1,
+          "modeled_failure": true
+        }
+      ]
+    },
+    {
+      "case": "id_read_failure",
+      "returned": 0,
+      "output_hex": "750000000000",
+      "transfers": [
+        {
+          "bus": 1,
+          "address_argument": "0x34",
+          "tx_hex": "0c",
+          "rx_length": 1,
+          "modeled_failure": false,
+          "rx_hex": "80"
+        },
+        {
+          "bus": 1,
+          "address_argument": "0x34",
+          "tx_hex": "20",
+          "rx_length": 1,
+          "modeled_failure": false,
+          "rx_hex": "75"
+        },
+        {
+          "bus": 1,
+          "address_argument": "0x34",
+          "tx_hex": "21",
+          "rx_length": 6,
+          "modeled_failure": true
+        }
+      ]
+    }
+  ],
+  "pin_routes": [
+    {
+      "orientation": 1,
+      "mode": 1,
+      "stored_mode": 1,
+      "transfers": [
+        {
+          "bus": 1,
+          "address_argument": "0x34",
+          "tx_hex": "0c",
+          "rx_length": 1,
+          "modeled_failure": false,
+          "rx_hex": "80"
+        },
+        {
+          "bus": 1,
+          "address_argument": "0x34",
+          "tx_hex": "02b8",
+          "rx_length": 0,
+          "modeled_failure": false
+        },
+        {
+          "bus": 1,
+          "address_argument": "0x34",
+          "tx_hex": "0c",
+          "rx_length": 1,
+          "modeled_failure": false,
+          "rx_hex": "80"
+        },
+        {
+          "bus": 1,
+          "address_argument": "0x34",
+          "tx_hex": "0189",
+          "rx_length": 0,
+          "modeled_failure": false
+        }
+      ]
+    },
+    {
+      "orientation": 1,
+      "mode": 2,
+      "stored_mode": 2,
+      "transfers": [
+        {
+          "bus": 1,
+          "address_argument": "0x34",
+          "tx_hex": "0c",
+          "rx_length": 1,
+          "modeled_failure": false,
+          "rx_hex": "80"
+        },
+        {
+          "bus": 1,
+          "address_argument": "0x34",
+          "tx_hex": "0238",
+          "rx_length": 0,
+          "modeled_failure": false
+        },
+        {
+          "bus": 1,
+          "address_argument": "0x34",
+          "tx_hex": "0c",
+          "rx_length": 1,
+          "modeled_failure": false,
+          "rx_hex": "80"
+        },
+        {
+          "bus": 1,
+          "address_argument": "0x34",
+          "tx_hex": "010b",
+          "rx_length": 0,
+          "modeled_failure": false
+        }
+      ]
+    },
+    {
+      "orientation": 2,
+      "mode": 1,
+      "stored_mode": 1,
+      "transfers": [
+        {
+          "bus": 1,
+          "address_argument": "0x34",
+          "tx_hex": "0c",
+          "rx_length": 1,
+          "modeled_failure": false,
+          "rx_hex": "c0"
+        },
+        {
+          "bus": 1,
+          "address_argument": "0x34",
+          "tx_hex": "028b",
+          "rx_length": 0,
+          "modeled_failure": false
+        },
+        {
+          "bus": 1,
+          "address_argument": "0x34",
+          "tx_hex": "0c",
+          "rx_length": 1,
+          "modeled_failure": false,
+          "rx_hex": "c0"
+        },
+        {
+          "bus": 1,
+          "address_argument": "0x34",
+          "tx_hex": "0198",
+          "rx_length": 0,
+          "modeled_failure": false
+        }
+      ]
+    },
+    {
+      "orientation": 2,
+      "mode": 2,
+      "stored_mode": 2,
+      "transfers": [
+        {
+          "bus": 1,
+          "address_argument": "0x34",
+          "tx_hex": "0c",
+          "rx_length": 1,
+          "modeled_failure": false,
+          "rx_hex": "c0"
+        },
+        {
+          "bus": 1,
+          "address_argument": "0x34",
+          "tx_hex": "0283",
+          "rx_length": 0,
+          "modeled_failure": false
+        },
+        {
+          "bus": 1,
+          "address_argument": "0x34",
+          "tx_hex": "0c",
+          "rx_length": 1,
+          "modeled_failure": false,
+          "rx_hex": "c0"
+        },
+        {
+          "bus": 1,
+          "address_argument": "0x34",
+          "tx_hex": "01b0",
+          "rx_length": 0,
+          "modeled_failure": false
+        }
+      ]
+    }
+  ],
+  "audio_identification": [
+    {
+      "device_id": "0xba01",
+      "current_mode": 7,
+      "desired_mode": 3,
+      "cached_id": 47617,
+      "usb_audio_flag": 0,
+      "events": [
+        "0x06000000",
+        "0x08000010"
+      ]
+    },
+    {
+      "device_id": "0xba01",
+      "current_mode": 6,
+      "desired_mode": 3,
+      "cached_id": 47617,
+      "usb_audio_flag": 0,
+      "events": [
+        "0x06000000",
+        "0x08000010"
+      ]
+    },
+    {
+      "device_id": "0xba00",
+      "current_mode": 7,
+      "desired_mode": 7,
+      "cached_id": 47616,
+      "usb_audio_flag": 0,
+      "events": [
+        "0x06000000",
+        "0x08000025",
+        "0x08000010"
+      ]
+    },
+    {
+      "device_id": "0xba00",
+      "current_mode": 6,
+      "desired_mode": 6,
+      "cached_id": 47616,
+      "usb_audio_flag": 0,
+      "events": [
+        "0x08000025",
+        "0x08000010"
+      ]
+    },
+    {
+      "device_id": "0x01ba",
+      "current_mode": 7,
+      "desired_mode": 7,
+      "cached_id": 442,
+      "usb_audio_flag": 0,
+      "events": [
+        "0x06000000",
+        "0x08000025",
+        "0x08000010"
+      ]
+    },
+    {
+      "device_id": "0x01ba",
+      "current_mode": 6,
+      "desired_mode": 6,
+      "cached_id": 442,
+      "usb_audio_flag": 0,
+      "events": [
+        "0x08000025",
+        "0x08000010"
+      ]
+    },
+    {
+      "device_id": "0x0000",
+      "current_mode": 7,
+      "desired_mode": 7,
+      "cached_id": 0,
+      "usb_audio_flag": 0,
+      "events": [
+        "0x06000000",
+        "0x08000025",
+        "0x08000010"
+      ]
+    },
+    {
+      "device_id": "0x0000",
+      "current_mode": 6,
+      "desired_mode": 6,
+      "cached_id": 0,
+      "usb_audio_flag": 0,
+      "events": [
+        "0x08000025",
+        "0x08000010"
+      ]
+    }
+  ],
+  "belfield_queries": [
+    {
+      "case": "complete_info",
+      "returned": "0x00000000",
+      "synthetic_fifo_hex": "a0a1a2a3a4a5a6a7a8a9aaabacadae000102030405060708090a0b0c0d0e0f01ba12131415161718191a",
+      "output_hex": "000102030405060708090a0b0c0d0e0f01ba12131415161718191a",
+      "device_id": "0xba01",
+      "remaining_fifo_bytes": 0,
+      "writes": [
+        {
+          "register": "0x400000",
+          "value": "0x04"
+        },
+        {
+          "register": "0x400083",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400084",
+          "value": "0xa0"
+        },
+        {
+          "register": "0x4000a4",
+          "value": "0x00"
+        },
+        {
+          "register": "0x4000a5",
+          "value": "0xa0"
+        },
+        {
+          "register": "0x400060",
+          "value": "0x03"
+        },
+        {
+          "register": "0x400061",
+          "value": "0x02"
+        },
+        {
+          "register": "0x400000",
+          "value": "0x05"
+        },
+        {
+          "register": "0x400001",
+          "value": "0x02"
+        },
+        {
+          "register": "0x400001",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x02"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0xc0"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x02"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x42"
+        },
+        {
+          "register": "0x400004",
+          "value": "0xfd"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x02"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x60"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x01"
+        }
+      ],
+      "reads": [
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xa0"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xa1"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xa2"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xa3"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xa4"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xa5"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xa6"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xa7"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xa8"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xa9"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xaa"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xab"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xac"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xad"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xae"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x02"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x03"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x04"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x05"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x06"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x07"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x08"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x09"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x0a"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x0b"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x0c"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x0d"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x0e"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x0f"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xba"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x12"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x13"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x14"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x15"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x16"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x17"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x18"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x19"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x1a"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x00"
+        }
+      ],
+      "delay_arguments": [
+        6000,
+        12000
+      ],
+      "log_calls": 1
+    },
+    {
+      "case": "empty_fifo",
+      "returned": "0x00000000",
+      "synthetic_fifo_hex": "",
+      "output_hex": "000000000000000000000000000000000000000000000000000000",
+      "device_id": "0x0000",
+      "remaining_fifo_bytes": 0,
+      "writes": [
+        {
+          "register": "0x400000",
+          "value": "0x04"
+        },
+        {
+          "register": "0x400083",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400084",
+          "value": "0xa0"
+        },
+        {
+          "register": "0x4000a4",
+          "value": "0x00"
+        },
+        {
+          "register": "0x4000a5",
+          "value": "0xa0"
+        },
+        {
+          "register": "0x400060",
+          "value": "0x03"
+        },
+        {
+          "register": "0x400061",
+          "value": "0x02"
+        },
+        {
+          "register": "0x400000",
+          "value": "0x05"
+        },
+        {
+          "register": "0x400001",
+          "value": "0x02"
+        },
+        {
+          "register": "0x400001",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x02"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0xc0"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x02"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x42"
+        },
+        {
+          "register": "0x400004",
+          "value": "0xfd"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x02"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x60"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x01"
+        }
+      ],
+      "reads": [
+        {
+          "register": "0x400006",
+          "value": "0x00"
+        }
+      ],
+      "delay_arguments": [
+        6000,
+        12000
+      ],
+      "log_calls": 1
+    },
+    {
+      "case": "truncated_info",
+      "returned": "0x00000000",
+      "synthetic_fifo_hex": "a0a1a2a3a4a5a6a7a8a9aaabacadae00010203040506070809",
+      "output_hex": "000102030405060708090000000000000000000000000000000000",
+      "device_id": "0x0000",
+      "remaining_fifo_bytes": 0,
+      "writes": [
+        {
+          "register": "0x400000",
+          "value": "0x04"
+        },
+        {
+          "register": "0x400083",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400084",
+          "value": "0xa0"
+        },
+        {
+          "register": "0x4000a4",
+          "value": "0x00"
+        },
+        {
+          "register": "0x4000a5",
+          "value": "0xa0"
+        },
+        {
+          "register": "0x400060",
+          "value": "0x03"
+        },
+        {
+          "register": "0x400061",
+          "value": "0x02"
+        },
+        {
+          "register": "0x400000",
+          "value": "0x05"
+        },
+        {
+          "register": "0x400001",
+          "value": "0x02"
+        },
+        {
+          "register": "0x400001",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x02"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0xc0"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x02"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x42"
+        },
+        {
+          "register": "0x400004",
+          "value": "0xfd"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x02"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x60"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x01"
+        }
+      ],
+      "reads": [
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xa0"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xa1"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xa2"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xa3"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xa4"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xa5"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xa6"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xa7"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xa8"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xa9"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xaa"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xab"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xac"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xad"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xae"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x02"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x03"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x04"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x05"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x06"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x07"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x08"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x09"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x00"
+        }
+      ],
+      "delay_arguments": [
+        6000,
+        12000
+      ],
+      "log_calls": 1
+    },
+    {
+      "case": "status_error",
+      "returned": "0x00000000",
+      "synthetic_fifo_hex": "a0a1a2a3a4a5a6a7a8a9aaabacadae000102030405060708090a0b0c0d0e0f01ba12131415161718191a",
+      "output_hex": "000000000000000000000000000000000000000000000000000000",
+      "device_id": "0x0000",
+      "remaining_fifo_bytes": 42,
+      "writes": [
+        {
+          "register": "0x400000",
+          "value": "0x04"
+        },
+        {
+          "register": "0x400083",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400084",
+          "value": "0xa0"
+        },
+        {
+          "register": "0x4000a4",
+          "value": "0x00"
+        },
+        {
+          "register": "0x4000a5",
+          "value": "0xa0"
+        },
+        {
+          "register": "0x400060",
+          "value": "0x03"
+        },
+        {
+          "register": "0x400061",
+          "value": "0x02"
+        },
+        {
+          "register": "0x400000",
+          "value": "0x05"
+        },
+        {
+          "register": "0x400001",
+          "value": "0x02"
+        },
+        {
+          "register": "0x400001",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x02"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0xc0"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x02"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x42"
+        },
+        {
+          "register": "0x400004",
+          "value": "0xfd"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x02"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x60"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x01"
+        }
+      ],
+      "reads": [
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x01"
+        }
+      ],
+      "delay_arguments": [
+        6000,
+        12000
+      ],
+      "log_calls": 1
+    },
+    {
+      "case": "disabled",
+      "returned": "0x80000008",
+      "synthetic_fifo_hex": "a0a1a2a3a4a5a6a7a8a9aaabacadae000102030405060708090a0b0c0d0e0f01ba12131415161718191a",
+      "output_hex": "000000000000000000000000000000000000000000000000000000",
+      "device_id": "0x0000",
+      "remaining_fifo_bytes": 42,
+      "writes": [],
+      "reads": [],
+      "delay_arguments": [],
+      "log_calls": 1
+    },
+    {
+      "case": "drain_limit",
+      "returned": "0x00000000",
+      "synthetic_fifo_hex": "a0a1a2a3a4a5a6a7a8a9aaabacadae000102030405060708090a0b0c0d0e0f01ba12131415161718191a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "output_hex": "000102030405060708090a0b0c0d0e0f01ba12131415161718191a",
+      "device_id": "0xba01",
+      "remaining_fifo_bytes": 125,
+      "writes": [
+        {
+          "register": "0x400000",
+          "value": "0x04"
+        },
+        {
+          "register": "0x400083",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400084",
+          "value": "0xa0"
+        },
+        {
+          "register": "0x4000a4",
+          "value": "0x00"
+        },
+        {
+          "register": "0x4000a5",
+          "value": "0xa0"
+        },
+        {
+          "register": "0x400060",
+          "value": "0x03"
+        },
+        {
+          "register": "0x400061",
+          "value": "0x02"
+        },
+        {
+          "register": "0x400000",
+          "value": "0x05"
+        },
+        {
+          "register": "0x400001",
+          "value": "0x02"
+        },
+        {
+          "register": "0x400001",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x02"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0xc0"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x02"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x42"
+        },
+        {
+          "register": "0x400004",
+          "value": "0xfd"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x02"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x60"
+        },
+        {
+          "register": "0x400004",
+          "value": "0x01"
+        }
+      ],
+      "reads": [
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xa0"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xa1"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xa2"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xa3"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xa4"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xa5"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xa6"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xa7"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xa8"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xa9"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xaa"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xab"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xac"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xad"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xae"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x02"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x03"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x04"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x05"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x06"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x07"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x08"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x09"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x0a"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x0b"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x0c"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x0d"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x0e"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x0f"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0xba"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x12"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x13"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x14"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x15"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x16"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x17"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x18"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x19"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x1a"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400006",
+          "value": "0x01"
+        },
+        {
+          "register": "0x400002",
+          "value": "0x00"
+        },
+        {
+          "register": "0x400007",
+          "value": "0x00"
+        }
+      ],
+      "delay_arguments": [
+        6000,
+        12000
+      ],
+      "log_calls": 1
+    }
+  ],
+  "belfield_query_packet": {
+    "header_hex": "000200c00002",
+    "payload_hex": "01",
+    "crc_hex": "42fd",
+    "packet_hex": "000200c000020142fd"
+  },
+  "crc_table_verified_entries": 256,
+  "belfield_mode4": {
+    "returned": "0x00000000",
+    "writes": [
+      {
+        "register": "0x430014",
+        "value": "0x00"
+      },
+      {
+        "register": "0x010006",
+        "value": "0x03"
+      },
+      {
+        "register": "0x020011",
+        "value": "0x60"
+      },
+      {
+        "register": "0x430014",
+        "value": "0x80"
+      },
+      {
+        "register": "0x43000a",
+        "value": "0x06"
+      },
+      {
+        "register": "0x43000b",
+        "value": "0x06"
+      },
+      {
+        "register": "0x430000",
+        "value": "0x00"
+      },
+      {
+        "register": "0x430001",
+        "value": "0x20"
+      },
+      {
+        "register": "0x020010",
+        "value": "0xff"
+      },
+      {
+        "register": "0x020012",
+        "value": "0x82"
+      },
+      {
+        "register": "0x010006",
+        "value": "0x00"
+      },
+      {
+        "register": "0x430014",
+        "value": "0x84"
+      },
+      {
+        "register": "0x400023",
+        "value": "0x2c"
+      },
+      {
+        "register": "0x400024",
+        "value": "0x2c"
+      },
+      {
+        "register": "0x400000",
+        "value": "0x04"
+      },
+      {
+        "register": "0x400083",
+        "value": "0x00"
+      },
+      {
+        "register": "0x400084",
+        "value": "0xa0"
+      },
+      {
+        "register": "0x4000a4",
+        "value": "0x00"
+      },
+      {
+        "register": "0x4000a5",
+        "value": "0xa0"
+      },
+      {
+        "register": "0x400060",
+        "value": "0x03"
+      },
+      {
+        "register": "0x400061",
+        "value": "0x02"
+      },
+      {
+        "register": "0x400000",
+        "value": "0x05"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x00"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x04"
+      },
+      {
+        "register": "0x400004",
+        "value": "0xff"
+      },
+      {
+        "register": "0x400004",
+        "value": "0xc0"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x00"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x04"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x03"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x00"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x02"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x0d"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x6f"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x00"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x04"
+      },
+      {
+        "register": "0x400004",
+        "value": "0xff"
+      },
+      {
+        "register": "0x400004",
+        "value": "0xc0"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x00"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x04"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x03"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x01"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x15"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x93"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x2e"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x00"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x04"
+      },
+      {
+        "register": "0x400004",
+        "value": "0xff"
+      },
+      {
+        "register": "0x400004",
+        "value": "0xc0"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x00"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x04"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x13"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x03"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x34"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x2e"
+      },
+      {
+        "register": "0x400004",
+        "value": "0xee"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x00"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x04"
+      },
+      {
+        "register": "0x400004",
+        "value": "0xff"
+      },
+      {
+        "register": "0x400004",
+        "value": "0xc0"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x00"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x04"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x13"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x04"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x34"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x1e"
+      },
+      {
+        "register": "0x400004",
+        "value": "0xec"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x00"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x04"
+      },
+      {
+        "register": "0x400004",
+        "value": "0xff"
+      },
+      {
+        "register": "0x400004",
+        "value": "0xc0"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x00"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x04"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x53"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x03"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x0a"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x2a"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x6e"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x00"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x04"
+      },
+      {
+        "register": "0x400004",
+        "value": "0xff"
+      },
+      {
+        "register": "0x400004",
+        "value": "0xc0"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x00"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x04"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x53"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x04"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x0b"
+      },
+      {
+        "register": "0x400004",
+        "value": "0xda"
+      },
+      {
+        "register": "0x400004",
+        "value": "0xad"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x00"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x04"
+      },
+      {
+        "register": "0x400004",
+        "value": "0xff"
+      },
+      {
+        "register": "0x400004",
+        "value": "0xc0"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x00"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x04"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x03"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x03"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x04"
+      },
+      {
+        "register": "0x400004",
+        "value": "0xff"
+      },
+      {
+        "register": "0x400004",
+        "value": "0xef"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x00"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x04"
+      },
+      {
+        "register": "0x400004",
+        "value": "0xff"
+      },
+      {
+        "register": "0x400004",
+        "value": "0xc0"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x00"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x04"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x03"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x04"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x04"
+      },
+      {
+        "register": "0x400004",
+        "value": "0xcf"
+      },
+      {
+        "register": "0x400004",
+        "value": "0xed"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x00"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x04"
+      },
+      {
+        "register": "0x400004",
+        "value": "0xff"
+      },
+      {
+        "register": "0x400004",
+        "value": "0xc0"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x00"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x04"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x03"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x12"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x01"
+      },
+      {
+        "register": "0x400004",
+        "value": "0xac"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x23"
+      },
+      {
+        "register": "0x400000",
+        "value": "0x04"
+      },
+      {
+        "register": "0x400086",
+        "value": "0x01"
+      },
+      {
+        "register": "0x400087",
+        "value": "0xe0"
+      },
+      {
+        "register": "0x400089",
+        "value": "0x01"
+      },
+      {
+        "register": "0x40008a",
+        "value": "0xe0"
+      },
+      {
+        "register": "0x400061",
+        "value": "0x08"
+      },
+      {
+        "register": "0x400000",
+        "value": "0x05"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x00"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x04"
+      },
+      {
+        "register": "0x400004",
+        "value": "0xff"
+      },
+      {
+        "register": "0x400004",
+        "value": "0xc0"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x00"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x04"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x03"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x00"
+      },
+      {
+        "register": "0x400004",
+        "value": "0x00"
+      },
+      {
+        "register": "0x400004",
+        "value": "0xcc"
+      },
+      {
+        "register": "0x400004",
+        "value": "0xee"
+      }
+    ],
+    "reads": [],
+    "delay_arguments": [
+      6000,
+      6000
+    ],
+    "packet_table_arguments": [
+      "040300020403011504130334041304340453030a0453040b040303040403040404031201",
+      "04030000"
+    ],
+    "packets": [
+      {
+        "header_hex": "0004ffc00004",
+        "payload_hex": "030002",
+        "crc_hex": "0d6f",
+        "packet_hex": "0004ffc000040300020d6f"
+      },
+      {
+        "header_hex": "0004ffc00004",
+        "payload_hex": "030115",
+        "crc_hex": "932e",
+        "packet_hex": "0004ffc00004030115932e"
+      },
+      {
+        "header_hex": "0004ffc00004",
+        "payload_hex": "130334",
+        "crc_hex": "2eee",
+        "packet_hex": "0004ffc000041303342eee"
+      },
+      {
+        "header_hex": "0004ffc00004",
+        "payload_hex": "130434",
+        "crc_hex": "1eec",
+        "packet_hex": "0004ffc000041304341eec"
+      },
+      {
+        "header_hex": "0004ffc00004",
+        "payload_hex": "53030a",
+        "crc_hex": "2a6e",
+        "packet_hex": "0004ffc0000453030a2a6e"
+      },
+      {
+        "header_hex": "0004ffc00004",
+        "payload_hex": "53040b",
+        "crc_hex": "daad",
+        "packet_hex": "0004ffc0000453040bdaad"
+      },
+      {
+        "header_hex": "0004ffc00004",
+        "payload_hex": "030304",
+        "crc_hex": "ffef",
+        "packet_hex": "0004ffc00004030304ffef"
+      },
+      {
+        "header_hex": "0004ffc00004",
+        "payload_hex": "030404",
+        "crc_hex": "cfed",
+        "packet_hex": "0004ffc00004030404cfed"
+      },
+      {
+        "header_hex": "0004ffc00004",
+        "payload_hex": "031201",
+        "crc_hex": "ac23",
+        "packet_hex": "0004ffc00004031201ac23"
+      },
+      {
+        "header_hex": "0004ffc00004",
+        "payload_hex": "030000",
+        "crc_hex": "ccee",
+        "packet_hex": "0004ffc00004030000ccee"
+      }
+    ]
+  },
+  "actual_cable_id_captured": false,
+  "actual_audio_frames_captured": false,
+  "device_usb_audio_demonstrated": false
+}

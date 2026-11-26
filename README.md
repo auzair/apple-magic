@@ -227,6 +227,13 @@ update, driver replacement, background service, or udev rule is installed.
 
 ## Further HID research
 
+[Lightning audio-cable identification and bridge research](docs/airpods-max-lightning-cable-identification-20261126.md)
+traces Tristar cable ID, connector routing, Belfield device-info queries,
+`0xBA01` recognition, and ten checksum-verified setup packets. A new offline
+analyzer reproduces selected firmware functions with modeled peripherals.
+The working cable's wire protocol still needs capture; direct USB audio is
+not enabled.
+
 [Lightning USB-audio enable-path research](docs/airpods-max-usb-audio-gates-20261126.md)
 adds a hash-pinned offline firmware analyzer, 6F25/5E135 execution comparisons,
 the flash-protection and descriptor-selection gates, dormant 24-bit/48-kHz audio

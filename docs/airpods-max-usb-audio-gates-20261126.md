@@ -5,6 +5,11 @@ pairing was enabled in this pass.** We established why two tempting settings
 are insufficient, executed the relevant firmware functions offline, and
 compared two earlier Apple releases. This covers A2096, not the USB-C model.
 
+The [cable-identification follow-up](airpods-max-lightning-cable-identification-20261126.md)
+now traces Tristar routing and the separate Belfield/AUX path, reproduces
+device-info queries and setup packets offline, and identifies what a digital
+bridge still needs from a capture of the working cable.
+
 ## The working 3.5 mm cable is a different, useful route
 
 The owner reports that their Lightning-to-3.5-mm audio cable works. A compatible
