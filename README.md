@@ -227,6 +227,12 @@ update, driver replacement, background service, or udev rule is installed.
 
 ## Further HID research
 
+[Lightning USB-audio enable-path research](docs/airpods-max-usb-audio-gates-20261126.md)
+adds a hash-pinned offline firmware analyzer, 6F25/5E135 execution comparisons,
+the flash-protection and descriptor-selection gates, dormant 24-bit/48-kHz audio
+formats, and the practical USB-DAC-to-Lightning-audio-cable alternative. Direct
+USB audio and AirPods cable pairing remain unproven.
+
 [AirPods Max Lightning, Crown, settings, pairing, and audio](docs/airpods-max-lightning-crown-audio-20261126.md)
 adds matching-firmware USB traces, live Crown/AVRCP observations, reversible
 press-speed configuration, and measured AAC/SBC/SBC-XQ transports. It includes

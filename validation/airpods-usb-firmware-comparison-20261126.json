@@ -1,0 +1,63 @@
+{
+  "checked_on": "2026-11-26",
+  "appledb_commit": "90110cef36e2825d4a9c4b0bf18bdd42ae051018",
+  "images": [
+    {
+      "build": "3C16",
+      "url": "https://updates.cdn-apple.com/2020/patches/001-59560/C6A5454F-FEF0-4451-A44B-6538D1D1AFA2/com_apple_MobileAsset_MobileAccessoryUpdate_A2096_EA/4f8f1d6c10bdc9406187aecaa14251539730c169.zip",
+      "zip_sha256": "df15ce4a201ccd5ac428916b9619d7ee16c2b474f3f5a9b83f6dab6481891cdd",
+      "zip_size": 2865676,
+      "ioe1_sha256": "1735aded250b3c3b08b5d9ce9498ee67f08990e38cb87848b3042830c3b4f4ba",
+      "ioe1_size": 494912,
+      "ftab_sha256": "1bb49b6e99f36ea597032478be4af35fbe25328d8c5a15b5378bdda994c23696",
+      "coverage": "limited static audio-manager comparison"
+    },
+    {
+      "build": "5E135",
+      "url": "https://updates.cdn-apple.com/2023/patches/032-78344/C5A9741B-D99F-4384-8446-EFCB39DA9FE2/com_apple_MobileAsset_MobileAccessoryUpdate_A2096_EA/c811a7c891abbdc14b6309f0fe4b662d05b53048.zip",
+      "zip_sha256": "0e15275d93265c5c8a4b65f9e15a1277df3e39d16d2a201aee73354f3554b50f",
+      "zip_size": 3150263,
+      "ioe1_sha256": "e42ceba4d1fefd07adb630851303e89189258e4b7f0e2c464715b3f379501cd8",
+      "ioe1_size": 489472,
+      "ftab_sha256": "4e2ed80fdb57f89a00357bae4c409ecd8233517c4a46168bc530ad665776becc",
+      "coverage": "static trace and 36 selected-function emulation cases; five descriptor constructions"
+    },
+    {
+      "build": "6F25",
+      "url": "https://updates.cdn-apple.com/2025/patches/072-38810/B3F9E44D-5D4F-4DC2-BB01-5F50AC89D5BD/com_apple_MobileAsset_MobileAccessoryUpdate_A2096_EA/3c73cf9dde60440233ed1b2cb2207c0912b13305.zip",
+      "zip_sha256": "afd1b0905969bb7ade07e4718c9986b6d55a9a5d52ce2a86ed726a57a3676d4f",
+      "zip_size": 3251272,
+      "ioe1_sha256": "633419aca1687a4dacbcdde948daa2613845fd0782af222a6160cd62b5f1e05b",
+      "ioe1_size": 489472,
+      "ftab_sha256": "417f4f8acfc37d1590a85d17a962789452ef6133dc0c314f88fda72066463516",
+      "coverage": "static trace and 36 selected-function emulation cases; five descriptor constructions"
+    }
+  ],
+  "current_image_static_addresses": {
+    "rdp_readback": "0x080316e4",
+    "flash_optr": "0x40022020",
+    "mode_predicate": "0x080031c4",
+    "config_read": "0x08027aa0",
+    "config_write": "0x08027adc",
+    "audio_init": "0x08008c74",
+    "audio_enabled_ram": "0x20004f26",
+    "usb_variant_init": "0x0801bd78",
+    "usb_variant_global": "0x200107e4",
+    "usb_builder": "0x0801bb84",
+    "uac1_template": "0x0806f458",
+    "console_lock_handler": "0x08037444",
+    "console_line_input": "0x0802f800",
+    "usb_audio_shell": "0x0803dad4"
+  },
+  "physical_rdp_register_read": false,
+  "physical_rdp_level": "inferred Level 2 from firmware branch and live short HID descriptor; not directly measured",
+  "firmware_flashes": 0,
+  "device_writes_this_pass": 0,
+  "unknowns": [
+    "Lightning audio-cable identification and sample transport",
+    "host-accessible console route",
+    "other startup paths or indirect variant writes",
+    "complete streaming implementation and DSP behavior",
+    "AirPods cable/OOB pairing transport"
+  ]
+}

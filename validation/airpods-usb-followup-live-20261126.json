@@ -1,0 +1,32 @@
+{
+  "checked_on": "2026-11-26",
+  "scope": "read-only live verification; no device commands changed",
+  "host": "dora",
+  "usb": [
+    {
+      "vid": "05ac",
+      "pid": "1109",
+      "speed_mbps": 12,
+      "configuration_count": 1,
+      "interface_count": 1,
+      "descriptors_hex": "1201010200000040ac0509110f9b0102030109022900010100c0fa0904000002030000000921110100012218000705820340000107050203100001",
+      "interfaces": [
+        {
+          "interface_number": "00",
+          "class": "03",
+          "driver": "usbhid"
+        }
+      ]
+    }
+  ],
+  "bluetoothd_pid": 1090,
+  "bluetooth": {
+    "Paired": "yes",
+    "Bonded": "yes",
+    "Trusted": "yes",
+    "Connected": "yes",
+    "CablePairing": "no"
+  },
+  "active_sink_input_count": 0,
+  "configuration_matches_emulated_variant_0": true
+}

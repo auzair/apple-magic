@@ -89,7 +89,7 @@ matters: the live HID descriptor is at file **`0x76544`**, runtime
 
 | Address in `ioe1` | Traced behavior |
 |---|---|
-| `0x080031c4` | Shared mode predicate; consults the board/type helper and an internal configuration path. Do not assign a factory/unlock meaning merely from this predicate. |
+| `0x080031c4` | Shared mode predicate; further analysis identifies its helper as STM32 flash RDP readback, not a board/type lookup. See the [USB-audio gate follow-up](airpods-max-usb-audio-gates-20261126.md). |
 | `0x0803651c` | Initializes HID endpoints `0x82`/`0x02`. |
 | `0x080365d4` | HID setup dispatcher, including GET_REPORT, GET_IDLE, GET_PROTOCOL, SET_REPORT, and descriptor handling. |
 | `0x0803665e` | Descriptor branch uses the shared predicate. The observed short descriptor identifies the branch through `0x0801aefc`, not the alternate 317-byte descriptor at `0x08045590`. |
@@ -106,6 +106,10 @@ OUT endpoint is not enough. They establish behavior of this reviewed firmware
 branch, not the impossibility of every alternate Lightning mode.
 
 ### The internal USB-audio setting is not a demonstrated unlock
+
+The [follow-up analysis](airpods-max-usb-audio-gates-20261126.md) executes these
+functions offline in 6F25 and 5E135. It identifies the RDP gate and shows that
+neither the NV audio flag nor console unlock selects either dormant audio variant.
 
 The image includes audio-interface code, multiple USB variants, and a shell
 handler at **`0x0803dad4`** that reads/writes **internal configuration offset
