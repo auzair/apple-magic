@@ -5,6 +5,8 @@ For AirPods Max Lightning USB research, see the
 [controlled digital audio test](docs/airpods-max-lightning-digital-audio-test.md).
 The [USB, AUX, and UART flow](docs/airpods-max-usb-aux-uart-flow-20261126.md)
 maps the separate Lightning routes.
+The [Arduino Due host plan](docs/airpods-max-arduino-due-host-plan.md)
+prepares the MAX3421E investigation.
 
 Read and configure Lightning-connected Apple Magic devices from Linux using
 HID feature reports. Supports the Magic Keyboard A1644 (`05ac:0267`) and
