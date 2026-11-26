@@ -1,5 +1,10 @@
 # Lightning AirPods Max: USB audio enable-path research
 
+The [USB vendor-request and console reachability follow-up](airpods-max-usb-vendor-console-reachability-20261126.md)
+tests the current vendor callback offline and traces console input. It found
+power bookkeeping and fixed descriptor replies, with no reviewed route from
+the exposed USB interface into Belfield audio.
+
 USB audio remains the main objective. **No direct USB audio or AirPods cable
 pairing was enabled in this pass.** We established why two tempting settings
 are insufficient, executed the relevant firmware functions offline, and

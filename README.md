@@ -227,6 +227,13 @@ update, driver replacement, background service, or udev rule is installed.
 
 ## Further HID research
 
+[AirPods Max USB vendor and console reachability](docs/airpods-max-usb-vendor-console-reachability-20261126.md)
+audits the live USB interface and executes seven vendor-request cases offline.
+It identifies power bookkeeping and fixed descriptor responses, traces the
+console input route, and explains how to connect the working audio cable
+for a functional check or a Lightning-side capture. No direct USB audio
+route was established.
+
 [Lightning audio-cable identification and bridge research](docs/airpods-max-lightning-cable-identification-20261126.md)
 traces Tristar cable ID, connector routing, Belfield device-info queries,
 `0xBA01` recognition, and ten checksum-verified setup packets. A new offline
