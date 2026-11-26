@@ -1,0 +1,52 @@
+{
+  "transport": "AACP L2CAP PSM 0x1001",
+  "receive_mtu": 2582,
+  "information": {
+    "model": "A2096",
+    "manufacturer": "Apple Inc.",
+    "firmware_active": "65.1868046005000000.109",
+    "firmware_pending": "65.1868046005000000.109",
+    "hardware_version": "1.0.0"
+  },
+  "controls": {
+    "0xd": "02000000",
+    "0x1b": "02000000",
+    "0x24": "00030000",
+    "0x18": "00000000",
+    "0x17": "00000000",
+    "0x1f": "50500000"
+  },
+  "battery": [
+    {
+      "component": 1,
+      "type": 1,
+      "percent": 100,
+      "state": 2,
+      "status": 1
+    }
+  ],
+  "wear": [
+    {
+      "phase": "discovery",
+      "raw": [
+        0,
+        0
+      ]
+    }
+  ],
+  "opcodes": {
+    "0x2b": 1,
+    "0xc": 3,
+    "0x1d": 1,
+    "0x9": 6,
+    "0x4": 1,
+    "0x6": 1,
+    "0x8": 1,
+    "0xe": 1,
+    "0x2e": 1
+  },
+  "services": {},
+  "reads": [],
+  "trials": [],
+  "errors": []
+}

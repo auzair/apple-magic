@@ -227,6 +227,12 @@ update, driver replacement, background service, or udev rule is installed.
 
 ## Further HID research
 
+[AirPods Max Lightning, Crown, settings, pairing, and audio](docs/airpods-max-lightning-crown-audio-20261126.md)
+adds matching-firmware USB traces, live Crown/AVRCP observations, reversible
+press-speed configuration, and measured AAC/SBC/SBC-XQ transports. It includes
+bounded probes and sanitized results. AirPods cable pairing and USB audio are
+not implemented or demonstrated.
+
 [Keyboard controls and AirPods Max exploration](docs/keyboard-airpods-exploration-20261126.md)
 documents the keyboard's status-report interval, Caps Lock flag, additional
 readable reports, and AirPods Max A2096 sensor streams, latency and ANC controls.

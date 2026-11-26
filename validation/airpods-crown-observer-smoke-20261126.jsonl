@@ -1,0 +1,18 @@
+{"ready": true, "stop_file": "/var/lib/apple-magic/airpods-research/crown-1795713301637179782.stop"}
+{
+  "silent_stream": true,
+  "private_capture": "crown-1795713301637179782.btsnoop",
+  "usb_reports": [],
+  "volume_changes": [
+    {
+      "seconds": 0.037,
+      "raw": [
+        49539,
+        49539
+      ]
+    }
+  ],
+  "restored": true,
+  "elapsed_seconds": 5.257,
+  "errors": []
+}

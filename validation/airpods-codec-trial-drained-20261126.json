@@ -1,0 +1,46 @@
+{
+  "model": "AirPods Max A2096",
+  "stimulus": "12 s independent seeded pink noise, stereo 48 kHz, amplitude 0.12 per channel",
+  "playback_volume_percent": 20,
+  "initial_profile": "a2dp-sink",
+  "trials": [
+    {
+      "profile": "a2dp-sink",
+      "codec": "aac",
+      "sample_specification": "s16le 2ch 48000Hz",
+      "start_epoch": 1795712490.9778721,
+      "player_exit": 0,
+      "player_end_epoch": 1795712503.0403798,
+      "end_epoch": 1795712505.0407312,
+      "volume_restored": true
+    },
+    {
+      "profile": "a2dp-sink-sbc",
+      "codec": "sbc",
+      "sample_specification": "s16le 2ch 48000Hz",
+      "start_epoch": 1795712505.44656,
+      "player_exit": 0,
+      "player_end_epoch": 1795712517.514339,
+      "end_epoch": 1795712519.5146825,
+      "volume_restored": true
+    },
+    {
+      "profile": "a2dp-sink-sbc_xq",
+      "codec": "sbc_xq",
+      "sample_specification": "s16le 2ch 48000Hz",
+      "start_epoch": 1795712520.3688133,
+      "player_exit": 0,
+      "player_end_epoch": 1795712532.4315672,
+      "end_epoch": 1795712534.4319055,
+      "volume_restored": true
+    }
+  ],
+  "restoration": {
+    "volume_and_mute": true,
+    "profile": true,
+    "default_sink": true,
+    "default_source": true,
+    "errors": []
+  },
+  "private_capture": "audio-1795712489582949889.btsnoop"
+}
