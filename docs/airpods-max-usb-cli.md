@@ -1,0 +1,154 @@
+# AirPods Max Lightning USB CLI
+
+The unified [CLI](../research/airpods_usb.py) runs against one connected
+Lightning AirPods Max A2096 (`05ac:1109`). It groups the experimental USB
+interface into discovery, documented requests, live reads, active monitoring,
+explicit writes, local journals, and offline firmware analysis. It uses only
+Python's standard library for live USB work on Linux. The older
+[`airpods_usb_vendor_live.py`](../research/airpods_usb_vendor_live.py) flags
+remain available for existing commands.
+
+```sh
+cd /home/uzair/apple-magic
+python3 research/airpods_usb.py --help
+python3 research/airpods_usb.py requests
+python3 research/airpods_usb.py requests --name vendor_os_4
+sudo python3 research/airpods_usb.py status
+sudo python3 research/airpods_usb.py read
+```
+
+`requests` shows exact USB setup fields, plain-language purpose, firmware
+code sites, audit outcome, and the previous live result. `requests --group vendor` shows
+the seven exact vendor audit cases; `usb` and `hid` select the seven additional
+standard read probes. Add `--json` for machine-readable output. `status`
+reads the current USB identity and driver without transferring a request;
+`--private` includes the local serial and USB location.
+
+## Live reads and monitoring
+
+`read` sends the two previously verified vendor IN requests by default.
+Named requests override the default group. Profiles `verified`, `vendor`,
+`usb`, `hid`, and `all` are available; `all` includes the index 6 stall case.
+`read` and `monitor` reject OUT requests. Every capture gets a new root-only
+JSON journal automatically, or you may choose a new absolute path with
+`--journal`.
+
+```sh
+sudo python3 research/airpods_usb.py read hid_report_descriptor
+sudo python3 research/airpods_usb.py read --group all --json
+sudo python3 research/airpods_usb.py monitor vendor_os_4 vendor_os_5 \
+  --samples 10 --interval-ms 1000
+sudo python3 research/airpods_usb.py journals list
+sudo python3 research/airpods_usb.py journals show /var/lib/apple-magic/airpods-research/usb-EXAMPLE.json
+sudo python3 research/airpods_usb.py journals show /var/lib/apple-magic/airpods-research/usb-EXAMPLE.json --raw
+```
+
+Monitoring here means **sending repeated IN requests**, not sniffing other
+host traffic, USB endpoints, Bluetooth, Lightning IDBUS, or audio. The
+per-request timeout is 100–1000 ms, samples are 1–100, and the delay between
+samples is 0–10000 ms. The printed capture summary contains setup fields,
+lengths or USB errors, timing, and hashes. The raw journal includes response
+bytes, the serial, and USB location. It stays on the capture host in
+`/var/lib/apple-magic/airpods-research/` with a root-owned `0700` directory
+and `0600` files. `private_raw_journal_host` names that host, which was Dora
+in the live tests. `journals show` is sanitized by default; `--raw` prints
+the full private record locally. Neither raw journals nor firmware images
+are stored in Git.
+
+## Explicit OUT and arbitrary control requests
+
+`send` selects exactly one **named OUT** case. `control` accepts any
+endpoint-zero setup packet within the tool's 256-byte limit. The five fields
+are `bmRequestType:bRequest:wValue:wIndex:wLength`; the first four are hex,
+and the byte count is decimal. The high bit of `bmRequestType` marks IN.
+
+```sh
+# A custom IN request, live-tested with a 40-byte reply.
+sudo python3 research/airpods_usb.py control c0:41:0:4:40
+
+# An OUT request must be named or fully specified and explicitly enabled.
+# These are examples for deliberate local experiments; they were not run live.
+sudo python3 research/airpods_usb.py send vendor_os_4_out --allow-out
+sudo python3 research/airpods_usb.py control 40:41:0:4:0 --allow-out
+
+# Binary OUT payloads can be read from a local file to avoid shell history.
+sudo python3 research/airpods_usb.py control 21:09:0201:0:2 \
+  --data-file /path/to/two-byte-payload.bin --allow-out
+```
+
+The CLI checks that the payload length equals `wLength`, never batches an
+OUT request with another request, and never repeats OUT via `monitor`.
+An OUT request can change device state, including when its data length is
+zero. The named power case uses **synthetic offline values** and is not a
+recommended setting. The arbitrary control interface exposes USB setup
+packets; it does not make internal Belfield, console, pairing, or firmware
+messages accessible over the current HID configuration.
+
+## Additional 6F25 firmware analysis
+
+The offline [sweep result](../validation/airpods-usb-vendor-sweep-6F25-20261126.json)
+is reproducible with the unmodified `ioe1.bin` SHA-256
+`633419aca1687a4dacbcdde948daa2613845fd0782af222a6160cd62b5f1e05b`.
+The sweep executes the original callback at `0x080359e8` and intercepts
+hardware responses/events. It requires Unicorn only for this offline command:
+
+```sh
+python3 -m venv /tmp/airpods-usb-audit
+/tmp/airpods-usb-audit/bin/pip install unicorn==2.1.4
+/tmp/airpods-usb-audit/bin/python research/airpods_usb.py firmware audit \
+  /path/to/6F25/ioe1.bin --sweep
+```
+
+The sweep covered all 256 `bRequest` values for `bmRequestType=0x40` and
+`0xc0` at `wIndex=4`, plus all 256 `wIndex` values for `bRequest=0x41` in
+both directions. It also tested 18 response lengths and seven cached power
+transitions. Within this callback, only codes `0x40` and `0x41` reached
+non-stall branches at the selected fields. Request `0x41` selected tables
+only for indices 4 and 5; the other 254 indices stalled in each direction.
+The response length is capped at 40 or 90 bytes. The callback checks
+`bRequest` at `0x080359ee–0x080359f6` and the `0x41` index at
+`0x08035a0e–0x08035a16`. The callback itself does not inspect direction;
+the USB stack may enforce it before or after this function.
+
+The power helper `0x0801aa9c` compares **each new field against its stored
+field** and returns early if either is unchanged (`0x0801aaa4–0x0801aaae`).
+Only when both fields differ does it store both and post event `0x05000007`
+(`0x0801aab0–0x0801aabc`). This refines the earlier seven-case audit, which
+only showed the event for one nonzero test pair. It does not show an audio
+control route.
+
+The current 24-byte USB HID report descriptor appears once in 6F25
+`ioe1.bin` at offset `0x76544` (flash address `0x08078544`) and exactly
+matches the previous live Dora read. It advertises report ID 1 with a
+64-byte Input payload and no Feature or Output reports. It does not prove
+that Input report 1 can be retrieved through GET_REPORT; the live request
+timed out. This static match and the single live HID interface do not expose
+USB Audio Class or a direct USB PCM path.
+
+The sweep is selected-function emulation, not an exhaustive image-wide
+command inventory or a complete USB stack. No OUT request, reset, flash
+change, or USB audio experiment was performed for this update.
+
+## Live Dora verification
+
+The [sanitized live result](../validation/airpods-usb-cli-live-20261126.json)
+records lengths, hashes, setup fields, and driver rebinding without raw
+bytes, the serial, or USB location.
+
+The new `read` command returned the same 40- and 90-byte vendor replies and
+SHA-256 hashes as the offline descriptor tables. Three monitor samples of
+both replies were identical; each run verified that `usbhid` rebound. The
+default automatically generated a new private journal with mode `0600`.
+`journals show` successfully summarized both a new capture and the older
+schema-1 capture without printing raw bytes or the serial.
+
+Two additional **IN-only** controls tested setup fields directly:
+
+| Setup | Live result | Interpretation |
+| --- | --- | --- |
+| `c0:41:ffff:4:40` | 40 bytes, SHA-256 `d0c6e8140b20354828eee3016fc20c6721e09209a6446eca974cdbed612dfabe` | `wValue=0xffff` returned the same index-4 table as `wValue=0` |
+| `c0:41:0:4:8` | 8 bytes, SHA-256 `03b1224550b842a8a5fd7ded4e3922f71c95ff0cb8b75338c5b7a493ddf8e8d1` | Matched the first eight bytes of the offline table |
+
+Both transfers completed with the HID driver rebound. This validates these
+two specific read requests on the current headset; it does not establish
+general behavior for other values, directions, or firmware builds.

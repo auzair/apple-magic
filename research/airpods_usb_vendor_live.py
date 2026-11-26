@@ -53,7 +53,66 @@ FIRMWARE_AUDIT_RESULTS = {
     'vendor_os_5_out': 'zero-length response selected from descriptor table',
     'vendor_unknown_42_stall': 'control-pipe stall',
 }
+REQUEST_DETAILS = {
+    'vendor_os_4': ('Static 40-byte Microsoft OS descriptor shaped response at 0x0806ff3c.',
+                    '40 bytes and offline SHA-256 matched on Dora.'),
+    'vendor_os_5': ('Static 90-byte Microsoft OS descriptor shaped response at 0x0806fee0.',
+                    '90 bytes and offline SHA-256 matched on Dora.'),
+    'vendor_os_6_stall': ('Negative 0x41 selector; the firmware callback has only indices 4 and 5.',
+                          'Stalled with EPIPE on Dora.'),
+    'vendor_power_120_240_offline_case':
+        ('Synthetic audit inputs for rear USB power bookkeeping; both stored fields must change to post event.',
+         'Not sent live.'),
+    'vendor_os_4_out': ('Zero-length OUT selection of the 40-byte descriptor table in the offline callback.',
+                        'Not sent live.'),
+    'vendor_os_5_out': ('Zero-length OUT selection of the 90-byte descriptor table in the offline callback.',
+                        'Not sent live.'),
+    'vendor_unknown_42_stall': ('Negative request-code case; the callback stalls.',
+                                 'Not sent live.'),
+    'device_status': ('USB standard GET_STATUS for the device.', 'Returned 2 bytes on Dora.'),
+    'configuration': ('USB standard GET_CONFIGURATION.', 'Returned configuration 1 on Dora.'),
+    'interface': ('USB standard GET_INTERFACE for interface 0.', 'Returned alternate setting 0 on Dora.'),
+    'hid_report_descriptor':
+        ('USB GET_DESCRIPTOR for the 24-byte vendor HID report descriptor at 0x08078544; '
+         'one 64-byte Input report, no Feature or Output report.', 'Returned 24 bytes on Dora.'),
+    'hid_protocol': ('HID GET_PROTOCOL for interface 0.', 'Returned 1 byte on Dora.'),
+    'hid_idle_report_1': ('HID GET_IDLE for report ID 1.', 'Returned 1 byte on Dora.'),
+    'hid_input_report_1':
+        ('HID GET_REPORT Input ID 1; asks for the 64-byte payload plus report ID.',
+         'Timed out at 350 ms on Dora; firmware helper requires interface 2 for its substantive path.'),
+}
+FIRMWARE_SITES = {
+    'vendor_os_4': '0x08035a0e selector, 0x08035a18 length cap, 0x0806ff3c table',
+    'vendor_os_5': '0x08035a0e selector, 0x08035a30 length cap, 0x0806fee0 table',
+    'vendor_os_6_stall': '0x08035a16 default branch to 0x080359d0 stall',
+    'vendor_power_120_240_offline_case': '0x08035a00 to 0x0801aa9c power helper',
+    'vendor_os_4_out': '0x08035a0e selector, 0x08035a18 length cap',
+    'vendor_os_5_out': '0x08035a0e selector, 0x08035a30 length cap',
+    'vendor_unknown_42_stall': '0x080359f6 default branch to 0x080359d0 stall',
+    'hid_report_descriptor': '0x08078544 static report descriptor; 0x080365d4 HID setup',
+    'hid_protocol': '0x080365d4 HID setup',
+    'hid_idle_report_1': '0x080365d4 HID setup',
+    'hid_input_report_1': '0x080365d4 HID setup to 0x0801a9b4 helper (interface 2 gate)',
+}
 JOURNAL_DIR = Path('/var/lib/apple-magic/airpods-research')
+
+
+def catalog_rows():
+    rows = []
+    for name, group, typ, request, value, index, length in CATALOG:
+        description, live_result = REQUEST_DETAILS[name]
+        rows.append(dict(name=name, group=group, profile=group,
+                         direction='IN' if typ & 0x80 else 'OUT',
+                         bmRequestType=f'0x{typ:02x}', bRequest=f'0x{request:02x}',
+                         wValue=f'0x{value:04x}', wIndex=index, wLength=length,
+                         description=description,
+                         evidence='6F25 vendor callback audit' if group == 'vendor'
+                                  else 'standard USB/HID probe',
+                         firmware_site=FIRMWARE_SITES.get(name),
+                         offline_result=FIRMWARE_AUDIT_RESULTS.get(name),
+                         firmware_audit_result=FIRMWARE_AUDIT_RESULTS.get(name),
+                         live_result=live_result))
+    return rows
 
 
 def parse_control(spec, out_hex=None, allow_out=False):
@@ -263,11 +322,7 @@ def main():
             device, _, _ = find_device()
             result = device_record(device, private=args.private)
         elif args.catalog:
-            result = [{'name': n, 'profile': p, 'direction': 'IN' if t & 0x80 else 'OUT',
-                       'bmRequestType': f'0x{t:02x}', 'bRequest': f'0x{r:02x}',
-                       'wValue': v, 'wIndex': i, 'wLength': l,
-                       'firmware_audit_result': FIRMWARE_AUDIT_RESULTS.get(n)}
-                      for n, p, t, r, v, i, l in CATALOG]
+            result = catalog_rows()
         elif args.view:
             if os.geteuid() != 0:
                 raise RuntimeError('Viewing a private journal requires sudo')

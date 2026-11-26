@@ -49,6 +49,8 @@ driver.
 The expanded [local USB control guide](airpods-max-usb-control-local.md)
 explains `private_raw_journal_host`, arbitrary control transfers, bounded
 active monitoring, and the later live read sweep.
+The [new USB CLI](airpods-max-usb-cli.md) adds request descriptions and an
+offline sweep of all vendor request codes and descriptor indices.
 
 ## Reproduce the vendor callback audit
 
@@ -110,8 +112,11 @@ responses; IN cases return the fixed bytes. Actual host enumeration may
 apply additional direction and state checks before calling this callback.
 
 For `0x40`, `0x08035a00` calls `0x0801aa9c`, which caches the two values in
-`0x2000c0c0 + 4/+6` and posts `0x05000007` through the rear-port manager.
+`0x2000c0c0 + 4/+6` and can post `0x05000007` through the rear-port manager.
 The synthetic test with `wIndex=240`, `wValue=120` records `[240,120]`.
+The later [field sweep](airpods-max-usb-cli.md#additional-6f25-firmware-analysis)
+found that the helper returns early if **either** new field equals its
+stored value; it updates and posts the event only when **both** differ.
 The rear-port handler `0x08016bee` forwards these values to
 `0x0801aa88` and logs **`USB extra power, normal: %d, suspend %d`** at
 `0x08016c22`. That trace supports the power interpretation; it does not

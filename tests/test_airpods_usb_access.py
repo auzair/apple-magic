@@ -1,18 +1,23 @@
 """Selected 6F25 vendor callback checks, optional with external firmware."""
 import os
+import json
 from pathlib import Path
 import sys
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'research'))
-from airpods_usb_access import analyze
+from airpods_usb_access import analyze, analyze_sweep
 
 
 class USBAccessTests(unittest.TestCase):
     def test_unknown_firmware_is_rejected(self):
         with self.assertRaisesRegex(ValueError, 'Unknown ioe1'):
             analyze(b'wrong build')
+
+    def test_sweep_rejects_unknown_firmware(self):
+        with self.assertRaisesRegex(ValueError, 'Unknown ioe1'):
+            analyze_sweep(b'wrong build')
 
 
 @unittest.skipUnless(os.environ.get('AIRPODS_FIRMWARE_DIR'),
@@ -35,6 +40,23 @@ class USBAccessFirmwareTests(unittest.TestCase):
         self.assertEqual(self.rows[4]['calls'][0]['data_hex'][:20], '5a000000000105000100')
         self.assertEqual([x['calls'][0]['action'] for x in self.rows[5:]],
                          ['stall_control_pipe', 'stall_control_pipe'])
+
+    def test_complete_vendor_sweep_and_live_hid_match(self):
+        image = (Path(os.environ['AIRPODS_FIRMWARE_DIR'])/'ioe1.bin').read_bytes()
+        sweep = analyze_sweep(image)
+        self.assertEqual([r['nonstall_request_codes'] for r in sweep['code_scan']],
+                         [['0x40', '0x41'], ['0x40', '0x41']])
+        self.assertEqual([r['stalled_indices'] for r in sweep['index_scan']], [254, 254])
+        self.assertEqual(sweep['index_scan'][1]['descriptor_indices'],
+                         [{'index': 4, 'bytes': 40}, {'index': 5, 'bytes': 90}])
+        self.assertEqual([r['returned'] for r in sweep['length_scan'][:9]],
+                         [0, 1, 39, 40, 40, 40, 40, 40, 40])
+        self.assertEqual([r['posted_event'] for r in sweep['power_transitions']],
+                         [False, False, False, True, False, False, True])
+        live = json.loads((ROOT/'validation/airpods-usb-reads-20261126.json').read_text())
+        descriptor = next(r['hex'] for r in live['requests']
+                          if r['name'] == 'hid_report_descriptor')
+        self.assertEqual(sweep['hid_report_descriptor']['hex'], descriptor)
 
 
 if __name__ == '__main__':

@@ -1,5 +1,9 @@
 # AirPods Max USB control: private local tool
 
+For the newer command-oriented interface and expanded firmware sweep, see
+the [AirPods Max USB CLI](airpods-max-usb-cli.md). The commands below remain
+available for existing workflows.
+
 `research/airpods_usb_vendor_live.py` runs on Linux against one attached
 Lightning AirPods Max A2096 (`05ac:1109`). It sends USB endpoint-zero control
 requests through usbfs, records complete response bytes and errors in a
