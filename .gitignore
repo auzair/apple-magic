@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+.venv/
+backups/
+private/
+final-state.json
+*-state.json
+*.pcap
+*.pcapng
