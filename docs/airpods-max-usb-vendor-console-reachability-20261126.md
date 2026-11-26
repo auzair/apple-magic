@@ -51,6 +51,10 @@ explains `private_raw_journal_host`, arbitrary control transfers, bounded
 active monitoring, and the later live read sweep.
 The [new USB CLI](airpods-max-usb-cli.md) adds request descriptions and an
 offline sweep of all vendor request codes and descriptor indices.
+Its later [zero-length OUT verification](airpods-max-usb-cli.md#live-zero-length-vendor-out-tests)
+completed for indices 4 and 5 with unchanged descriptor reads and HID
+enumeration. The audited callback contains no AUX transition for those
+requests, and USB audio did not appear.
 
 ## Firmware audit provenance and current reproduction
 

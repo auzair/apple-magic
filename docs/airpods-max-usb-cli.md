@@ -64,14 +64,19 @@ allows an explicitly specified OUT request without a second `--allow-out`
 flag. The five fields
 are `bmRequestType:bRequest:wValue:wIndex:wLength`; the first four are hex,
 and the byte count is decimal. The high bit of `bmRequestType` marks IN.
+That range is accepted by the parser; [Linux usbfs may impose a smaller
+transfer limit](https://www.kernel.org/doc/html/latest/driver-api/usb/usb.html).
+Only a 512-byte requested IN length and zero-length OUT were tried here.
 
 ```sh
 # A custom IN request, live-tested with a 40-byte reply.
 sudo python3 research/airpods_usb.py control c0:41:0:4:40
 
-# An OUT request must be named or fully specified and explicitly enabled.
-# These are examples for deliberate local experiments; they were not run live.
-sudo python3 research/airpods_usb.py send vendor_os_4_out --allow-out
+# These zero-length descriptor selections were later run live.
+sudo python3 research/airpods_usb.py send vendor_os_4_out --authorized
+sudo python3 research/airpods_usb.py send vendor_os_5_out --authorized
+
+# An equivalent raw setup form; this command was not run live.
 sudo python3 research/airpods_usb.py control 40:41:0:4:0 --allow-out
 
 # Binary OUT payloads can be read from a local file to avoid shell history.
@@ -150,8 +155,9 @@ timed out. This static match and the single live HID interface do not expose
 USB Audio Class or a direct USB PCM path.
 
 This is pinned branch reconstruction, not an exhaustive image-wide
-command inventory or a complete USB stack. No OUT request, reset, flash
-change, or USB audio experiment was performed for this update.
+command inventory or a complete USB stack. The static sweep sent no device
+request. The later live OUT tests below did not reset, flash, or enable USB
+audio.
 
 ## Live Dora verification
 
@@ -181,7 +187,38 @@ After authorized mode was added, the [sanitized authorized read](../validation/a
 requested 512 bytes from `c0:41:0:4`; the headset returned the known 40-byte
 table with the same SHA-256 hash. `usbhid` rebound and the device still
 enumerated as `05ac:1109` with one HID interface. No authorized OUT request
-was sent during validation.
+was sent during that read validation.
+
+## Live zero-length vendor OUT tests
+
+With the user's authorization, Dora sent the two reviewed `0x40/0x41`
+**OUT** requests once each, using `--authorized`, `wValue=0`, and no data
+payload. They selected descriptor indices 4 and 5. The 6F25 callback's
+reviewed branches use these indices to select fixed reply tables and do not
+call the power helper or AUX audio manager. This is a bounded source finding;
+unknown behavior elsewhere in the USB stack cannot be ruled out.
+
+```sh
+sudo python3 research/airpods_usb.py send vendor_os_4_out --authorized --json
+sudo python3 research/airpods_usb.py send vendor_os_5_out --authorized --json
+```
+
+| Setup | Observed result | Post-check |
+| --- | --- | --- |
+| `40:41:0:4:0` | Success, 0 bytes, 0.295 ms | `usbhid` rebound; index-4 IN reply unchanged |
+| `40:41:0:5:0` | Success, 0 bytes, 0.301 ms | `usbhid` rebound; both IN replies unchanged |
+
+After both, `05ac:1109` still enumerated with release `9b0f`, one HID
+interface and `usbhid`. The 40- and 90-byte IN replies retained their
+original SHA-256 hashes. The Bluetooth audio sink remained present; the USB
+audio gate remained false. The owner subsequently unplugged the Lightning
+cable and reported normal headset operation. No audible or acoustic check
+was made during the transfers. The
+[sanitized run record](../validation/airpods-usb-safe-out-live-20261126.json)
+omits the serial, USB path, Bluetooth address, raw responses, and root-only
+journal paths. These results establish only the behavior of these two
+zero-length transfers on this connected unit. They do not make arbitrary
+vendor OUT requests safe or expose a PCM path.
 
 ## Controlled USB audio test
 
