@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Read-only 6F25 AirPods Max USB vendor probe with a private raw local journal.
+"""Local AirPods Max USB inspection with a private unsanitized journal.
 
 Temporarily releases only the matching usbhid interface, then rebinds it in
-finally. Sends only two fixed vendor IN requests. Requires root on Linux.
+finally. Known read profiles, explicit raw control transfers, and repeated
+request monitoring are supported. Raw data remains in a private local file.
 """
 import argparse
 import ctypes
@@ -12,6 +13,7 @@ import json
 import os
 from pathlib import Path
 import signal
+import socket
 import time
 
 
@@ -26,6 +28,89 @@ EXPECTED = {
     4: (40, 'd0c6e8140b20354828eee3016fc20c6721e09209a6446eca974cdbed612dfabe'),
     5: (90, '85bbe68782a28c15e8a3e17a36619cc0e6a8bc19a948daab1f768ed64ec8772b'),
 }
+CATALOG = (
+    ('vendor_os_4', 'vendor', 0xc0, 0x41, 0, 4, 40),
+    ('vendor_os_5', 'vendor', 0xc0, 0x41, 0, 5, 90),
+    ('vendor_os_6_stall', 'vendor', 0xc0, 0x41, 0, 6, 90),
+    ('vendor_power_120_240_offline_case', 'vendor', 0x40, 0x40, 120, 240, 0),
+    ('vendor_os_4_out', 'vendor', 0x40, 0x41, 0, 4, 0),
+    ('vendor_os_5_out', 'vendor', 0x40, 0x41, 0, 5, 0),
+    ('vendor_unknown_42_stall', 'vendor', 0x40, 0x42, 0, 0, 0),
+    ('device_status', 'usb', 0x80, 0, 0, 0, 2),
+    ('configuration', 'usb', 0x80, 8, 0, 0, 1),
+    ('interface', 'usb', 0x81, 10, 0, 0, 1),
+    ('hid_report_descriptor', 'hid', 0x81, 6, 0x2200, 0, 256),
+    ('hid_protocol', 'hid', 0xa1, 3, 0, 0, 1),
+    ('hid_idle_report_1', 'hid', 0xa1, 2, 1, 0, 1),
+    ('hid_input_report_1', 'hid', 0xa1, 1, 0x0101, 0, 65),
+)
+FIRMWARE_AUDIT_RESULTS = {
+    'vendor_os_4': '40-byte fixed descriptor response',
+    'vendor_os_5': '90-byte fixed descriptor response',
+    'vendor_os_6_stall': 'control-pipe stall',
+    'vendor_power_120_240_offline_case': 'acknowledge; store [240, 120]; post event 0x05000007',
+    'vendor_os_4_out': 'zero-length response selected from descriptor table',
+    'vendor_os_5_out': 'zero-length response selected from descriptor table',
+    'vendor_unknown_42_stall': 'control-pipe stall',
+}
+JOURNAL_DIR = Path('/var/lib/apple-magic/airpods-research')
+
+
+def parse_control(spec, out_hex=None, allow_out=False):
+    """Five colon-separated fields; first four hex, length decimal."""
+    parts = spec.split(':')
+    if len(parts) != 5:
+        raise ValueError('Use TYPE:REQUEST:VALUE:INDEX:LENGTH, e.g. c0:41:0:4:40')
+    try:
+        typ, request, value, index = (int(part, 16) for part in parts[:4])
+        length = int(parts[4], 10)
+    except ValueError as error:
+        raise ValueError('Invalid control request') from error
+    if not 0 <= typ <= 255 or not 0 <= request <= 255 or not 0 <= value <= 65535 or not 0 <= index <= 65535:
+        raise ValueError('Request field out of range')
+    if not 0 <= length <= 256:
+        raise ValueError('Length must be 0..256 bytes')
+    if typ & 0x80:
+        if out_hex is not None or length == 0:
+            raise ValueError('IN request needs positive length and no OUT data')
+    else:
+        if not allow_out:
+            raise ValueError('OUT request requires --allow-out')
+        try:
+            payload = bytes.fromhex(out_hex or '')
+        except ValueError as error:
+            raise ValueError('Invalid --out-hex payload') from error
+        if len(payload) != length:
+            raise ValueError('OUT payload length must match LENGTH')
+    return ('raw_control', 'raw', typ, request, value, index, length)
+
+
+def select_requests(profile, names, control, out_hex=None, allow_out=False):
+    by_name = {row[0]: row for row in CATALOG}
+    if names:
+        unknown = set(names) - by_name.keys()
+        if unknown:
+            raise ValueError('Unknown request: ' + ', '.join(sorted(unknown)))
+        chosen = [by_name[name] for name in names]
+    else:
+        chosen = ([] if control else [row for row in CATALOG
+                                      if row[2] & 0x80 and (profile == 'all' or row[1] == profile)
+                                      and (profile != 'vendor' or row[0] != 'vendor_os_6_stall')])
+    if control:
+        chosen.append(parse_control(control, out_hex, allow_out))
+    if any(not row[2] & 0x80 for row in chosen):
+        if not allow_out or len(chosen) != 1 or sum(not row[2] & 0x80 for row in chosen) != 1:
+            raise ValueError('Select exactly one OUT request with --allow-out')
+        expected = chosen[0][6]
+        try:
+            payload = bytes.fromhex(out_hex or '')
+        except ValueError as error:
+            raise ValueError('Invalid --out-hex payload') from error
+        if len(payload) != expected:
+            raise ValueError('OUT payload length must match wLength')
+    elif out_hex is not None or allow_out:
+        raise ValueError('--out-hex and --allow-out require an OUT request')
+    return chosen
 
 
 def find_device():
@@ -49,76 +134,158 @@ def find_device():
     return device, interface, driver
 
 
-def probe(raw_output):
+def device_record(device, private=False):
+    record = {'usb_id': '05ac:1109', 'usb_release': (device / 'bcdDevice').read_text().strip(),
+              'interfaces': int((device / 'bNumInterfaces').read_text().strip()),
+              'class': '03', 'driver': 'usbhid'}
+    if private:
+        record.update(usb_path=device.name,
+                      busnum=int((device / 'busnum').read_text()),
+                      devnum=int((device / 'devnum').read_text()),
+                      serial=(device / 'serial').read_text().strip() if (device / 'serial').exists() else None)
+    return record
+
+
+def check_output(raw_output):
     if os.geteuid() != 0 or ctypes.sizeof(Control) != 24:
-        raise RuntimeError('Requires root on 64-bit Linux')
+        raise RuntimeError('Capture requires root on 64-bit Linux')
+    if not raw_output.is_absolute() or raw_output.exists() or raw_output.is_symlink():
+        raise ValueError('Raw output must be a new absolute filename')
+    raw_output.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    stat = raw_output.parent.stat()
+    if raw_output.parent.is_symlink() or stat.st_uid != 0 or stat.st_mode & 0o077:
+        raise ValueError('Raw output directory must be root-owned and private (0700)')
+
+
+def probe(raw_output, requests=None, out_hex=None, timeout_ms=350, repeat=1, interval_ms=0):
+    check_output(raw_output)
+    if requests is None:
+        requests = select_requests('vendor', [], None)
+    if not 100 <= timeout_ms <= 1000 or not 1 <= repeat <= 100 or not 0 <= interval_ms <= 10000:
+        raise ValueError('Use timeout 100..1000 ms, repeat 1..100, interval 0..10000 ms')
+    if not requests or len(requests) > 16:
+        raise ValueError('Select 1..16 requests')
+    payload = bytes.fromhex(out_hex or '')
     device, interface, driver = find_device()
-    node = '/dev/bus/usb/{:03d}/{:03d}'.format(
-        int((device / 'busnum').read_text()), int((device / 'devnum').read_text()))
-    raw = {'schema': 1, 'usb_id': '05ac:1109', 'usb_path': device.name,
-           'serial': (device / 'serial').read_text().strip() if (device / 'serial').exists() else None,
-           'busnum': int((device / 'busnum').read_text()),
-           'devnum': int((device / 'devnum').read_text()),
-           'release': (device / 'bcdDevice').read_text().strip(),
-           'request_type': '0xc0', 'request': '0x41', 'timeout_ms': 350,
+    record = device_record(device, private=True)
+    node = '/dev/bus/usb/{:03d}/{:03d}'.format(record['busnum'], record['devnum'])
+    raw = {'schema': 2, 'host': socket.gethostname(), 'device': record,
+           'timeout_ms': timeout_ms, 'repeat': repeat, 'interval_ms': interval_ms,
            'rows': [], 'rebound': False}
     fd, detached = None, False
 
     def stop(*_):
         raise KeyboardInterrupt
 
-    for sig in (signal.SIGTERM, signal.SIGHUP):
+    old_handlers = {sig: signal.getsignal(sig) for sig in (signal.SIGTERM, signal.SIGHUP)}
+    for sig in old_handlers:
         signal.signal(sig, stop)
     try:
         driver.joinpath('unbind').write_text(interface.name)
         detached = True
         fd = os.open(node, os.O_RDWR)
-        for index, (expected_length, expected_hash) in EXPECTED.items():
-            buf = ctypes.create_string_buffer(expected_length)
-            control = Control(0xc0, 0x41, 0, index, expected_length,
-                              350, ctypes.addressof(buf))
-            row = {'wIndex': index, 'wLength': expected_length}
-            start = time.monotonic()
-            try:
-                size = fcntl.ioctl(fd, 0xc0185500, control)
-                data = buf.raw[:size]
-                row.update(returned_bytes=size, raw_hex=data.hex(),
-                           sha256=hashlib.sha256(data).hexdigest(),
-                           matches_offline=(size == expected_length and
-                                            hashlib.sha256(data).hexdigest() == expected_hash))
-            except OSError as error:
-                row.update(errno=error.errno, error=error.strerror)
-            row['elapsed_ms'] = round((time.monotonic() - start) * 1000, 3)
-            raw['rows'].append(row)
+        for iteration in range(repeat):
+            for name, group, typ, request, value, index, length in requests:
+                row = {'iteration': iteration + 1, 'name': name, 'group': group,
+                       'direction': 'IN' if typ & 0x80 else 'OUT',
+                       'bmRequestType': f'0x{typ:02x}', 'bRequest': f'0x{request:02x}',
+                       'wValue': value, 'wIndex': index, 'wLength': length}
+                raw['rows'].append(row)
+                outgoing = payload if not typ & 0x80 else b''
+                if not typ & 0x80 and len(outgoing) != length:
+                    raise RuntimeError('OUT payload length mismatch')
+                buf = ctypes.create_string_buffer(outgoing or bytes(max(length, 1)))
+                control = Control(typ, request, value, index, length,
+                                  timeout_ms, ctypes.addressof(buf))
+                start = time.monotonic()
+                try:
+                    size = fcntl.ioctl(fd, 0xc0185500, control)
+                    data = buf.raw[:size] if typ & 0x80 else outgoing
+                    row.update(returned_bytes=size, raw_hex=data.hex(),
+                               sha256=hashlib.sha256(data).hexdigest())
+                    if name in ('vendor_os_4', 'vendor_os_5'):
+                        expected_length, expected_hash = EXPECTED[index]
+                        row['matches_offline'] = size == expected_length and row['sha256'] == expected_hash
+                except OSError as error:
+                    row.update(errno=error.errno, error=error.strerror)
+                row['elapsed_ms'] = round(1000 * (time.monotonic() - start), 3)
+            if iteration + 1 < repeat and interval_ms:
+                time.sleep(interval_ms / 1000)
     finally:
         if fd is not None:
             os.close(fd)
         if detached:
-            driver.joinpath('bind').write_text(interface.name)
-            raw['rebound'] = interface.joinpath('driver').resolve().name == 'usbhid'
-        raw_output.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        if raw_output.parent.stat().st_mode & 0o077:
-            raise RuntimeError('Raw output directory must be private (mode 0700)')
-        handle = os.open(raw_output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        with os.fdopen(handle, 'w') as stream:
-            json.dump(raw, stream, indent=2)
-            stream.write('\n')
+            try:
+                driver.joinpath('bind').write_text(interface.name)
+                raw['rebound'] = interface.joinpath('driver').resolve().name == 'usbhid'
+            except OSError as error:
+                raw['rebind_error'] = str(error)
+            handle = os.open(raw_output, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+            with os.fdopen(handle, 'w') as stream:
+                json.dump(raw, stream, indent=2)
+                stream.write('\n')
+        for sig, handler in old_handlers.items():
+            signal.signal(sig, handler)
         if detached and not raw['rebound']:
             raise RuntimeError('USB driver rebind not verified; raw journal saved')
-    return {'schema': 1, 'usb_id': '05ac:1109', 'rebound': raw['rebound'],
-            'requests': [{key: row[key] for key in
-                          ('wIndex', 'wLength', 'returned_bytes', 'sha256',
-                           'matches_offline', 'errno', 'elapsed_ms') if key in row}
-                         for row in raw['rows']],
-            'raw_journal_host': 'dora', 'raw_journal_private': True}
+    keys = ('iteration', 'name', 'direction', 'bmRequestType', 'bRequest',
+            'wValue', 'wIndex', 'wLength',
+            'returned_bytes', 'sha256', 'matches_offline', 'errno', 'elapsed_ms')
+    return {'schema': 2, 'usb_id': '05ac:1109', 'rebound': raw['rebound'],
+            'requests': [{key: row[key] for key in keys if key in row} for row in raw['rows']],
+            'private_raw_journal_host': raw['host'],
+            'private_raw_journal_path': str(raw_output),
+            'private_raw_journal_mode': '0600 root:root'}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--raw-output', type=Path, required=True,
-                        help='New root-only JSON file under a private directory')
+    actions = parser.add_mutually_exclusive_group()
+    actions.add_argument('--status', action='store_true', help='Live USB identity and driver, no transfer')
+    actions.add_argument('--catalog', action='store_true', help='Known request definitions')
+    actions.add_argument('--view', type=Path, help='Print an unsanitized local journal, no USB I/O')
+    actions.add_argument('--list-journals', action='store_true', help='List local raw journal filenames')
+    parser.add_argument('--private', action='store_true', help='Include identifiers in --status')
+    parser.add_argument('--raw-output', type=Path, help='New root-only JSON file for a capture')
+    parser.add_argument('--profile', choices=('vendor', 'usb', 'hid', 'all'), default='vendor')
+    parser.add_argument('--select', action='append', default=[], metavar='NAME',
+                        help='Use only a named catalog request; repeatable')
+    parser.add_argument('--control', metavar='TYPE:REQ:VALUE:INDEX:LENGTH',
+                        help='Append one raw control request; first four fields hex, length decimal')
+    parser.add_argument('--out-hex', help='Payload bytes for an OUT control request')
+    parser.add_argument('--allow-out', action='store_true', help='Explicitly enable one OUT request')
+    parser.add_argument('--timeout-ms', type=int, default=350)
+    parser.add_argument('--repeat', type=int, default=1, help='Repeat selected requests up to 100 times')
+    parser.add_argument('--interval-ms', type=int, default=0, help='Delay between repeats, up to 10000 ms')
     args = parser.parse_args()
-    print(json.dumps(probe(args.raw_output), indent=2))
+    try:
+        if args.status:
+            device, _, _ = find_device()
+            result = device_record(device, private=args.private)
+        elif args.catalog:
+            result = [{'name': n, 'profile': p, 'direction': 'IN' if t & 0x80 else 'OUT',
+                       'bmRequestType': f'0x{t:02x}', 'bRequest': f'0x{r:02x}',
+                       'wValue': v, 'wIndex': i, 'wLength': l,
+                       'firmware_audit_result': FIRMWARE_AUDIT_RESULTS.get(n)}
+                      for n, p, t, r, v, i, l in CATALOG]
+        elif args.view:
+            if os.geteuid() != 0:
+                raise RuntimeError('Viewing a private journal requires sudo')
+            result = json.loads(args.view.read_text())
+        elif args.list_journals:
+            if os.geteuid() != 0:
+                raise RuntimeError('Listing private journals requires sudo')
+            result = sorted(p.name for p in JOURNAL_DIR.glob('*.json') if p.is_file())
+        else:
+            if not args.raw_output:
+                parser.error('Use --raw-output for a capture, or --status/--catalog/--view/--list-journals')
+            requests = select_requests(args.profile, args.select, args.control,
+                                       args.out_hex, args.allow_out)
+            result = probe(args.raw_output, requests, args.out_hex,
+                           args.timeout_ms, args.repeat, args.interval_ms)
+    except (OSError, ValueError, RuntimeError) as error:
+        parser.exit(2, f'{error}\n')
+    print(json.dumps(result, indent=2))
 
 
 if __name__ == '__main__':

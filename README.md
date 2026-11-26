@@ -1,5 +1,8 @@
 # apple-magic
 
+For AirPods Max Lightning USB research, see the
+[private local control tool](docs/airpods-max-usb-control-local.md).
+
 Read and configure Lightning-connected Apple Magic devices from Linux using
 HID feature reports. Supports the Magic Keyboard A1644 (`05ac:0267`) and
 Magic Trackpad 2 (`05ac:0265`).

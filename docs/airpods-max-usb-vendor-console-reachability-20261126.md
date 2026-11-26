@@ -46,6 +46,10 @@ interface were verified after the run. No vendor OUT request or reset was
 sent. If the device is no longer on USB, the probe stops before touching a
 driver.
 
+The expanded [local USB control guide](airpods-max-usb-control-local.md)
+explains `private_raw_journal_host`, arbitrary control transfers, bounded
+active monitoring, and the later live read sweep.
+
 ## Reproduce the vendor callback audit
 
 The [analyzer](../research/airpods_usb_access.py) accepts only the 6F25
@@ -70,16 +74,30 @@ records seven cases. Firmware binaries and owner identifiers are not
 included. The original public asset and component hash are documented in
 the [firmware manifest](../validation/airpods-firmware-6F25-analysis.json).
 
-## Vendor requests
+## Complete seven-case vendor callback audit
 
-The callback recognizes two vendor request codes in this branch:
+These are **all seven setup packets exercised by the 6F25 offline audit**
+at callback `0x080359e8`. They are a complete list of that audit's cases,
+not an exhaustive list of every possible setup packet or firmware command.
+The callback recognizes request codes `0x40` and `0x41` in this branch;
+`0x42` was a tested unknown request. `wLength` is decimal bytes.
 
-| `bRequest` | Setup field | Original callback behavior | Audio implication |
-| --- | --- | --- | --- |
-| `0x40` | `wIndex`, `wValue` | Stores two USB power values in rear-port state and posts internal event `0x05000007`; acknowledges the request | Power bookkeeping, with no Belfield or audio-mode call in this traced branch |
-| `0x41` | `wIndex=4` | Returns at most 40 bytes from fixed table `0x0806ff3c` | Descriptor response |
-| `0x41` | `wIndex=5` | Returns at most 90 bytes from fixed table `0x0806fee0` | Descriptor response |
-| Other index/request in seven-case test | — | Stalls the control pipe | No route shown in these cases |
+| `bmRequestType` | `bRequest` | `wValue` | `wIndex` | `wLength` | Offline callback result | Live on Dora |
+| --- | --- | --- | --- | --- | --- | --- |
+| `0x40` OUT | `0x40` | `0x0078` (120) | `0x00f0` (240) | 0 | Stores `[240,120]`, posts event `0x05000007`, acknowledges | Not sent |
+| `0x40` OUT | `0x41` | `0x0000` | 4 | 0 | Selects 40-byte table, returns zero bytes | Not sent |
+| `0x40` OUT | `0x41` | `0x0000` | 5 | 0 | Selects 90-byte table, returns zero bytes | Not sent |
+| `0xc0` IN | `0x41` | `0x0000` | 4 | 40 | Returns 40-byte table at `0x0806ff3c` | 40 bytes; hash matches |
+| `0xc0` IN | `0x41` | `0x0000` | 5 | 90 | Returns 90-byte table at `0x0806fee0` | 90 bytes; hash matches |
+| `0xc0` IN | `0x41` | `0x0000` | 6 | 90 | Stalls | Stalled (`EPIPE`, errno 32) |
+| `0x40` OUT | `0x42` | `0x0000` | 0 | 0 | Stalls | Not sent |
+
+The `0x40` power values are **synthetic audit inputs**, not prescribed
+settings. The CLI's `--catalog` exposes all seven with exact setup fields
+and offline outcomes. Its default sends only the two verified IN cases;
+an OUT case requires an explicit selection and `--allow-out`. Common USB
+and HID reads in that catalog are additional live probes, not part of this
+seven-case callback audit.
 
 The `0x41` selector is **`wIndex`**, not `wValue`; it is checked at
 `0x08035a0e`. The two static tables are Microsoft OS descriptor shaped:
