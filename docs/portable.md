@@ -1,8 +1,9 @@
 # Portable deployment
 
-Download the assets from the private
-[v0.2.0 release](https://github.com/auzair/apple-magic/releases/tag/v0.2.0).
-Access requires a GitHub account with permission to read this repository.
+The [v0.2.0 downloads](https://github.com/auzair/apple-magic/releases/tag/v0.2.0)
+use the manual commands shown below. For a build from this checkout, use the
+version printed by the build script in filenames and paths. After extraction,
+`sudo ./apple-magic setup` guides you through pairing and verification.
 
 ## Linux x86_64 bundle
 
@@ -14,7 +15,7 @@ is needed on the destination.
 Download the archive and `SHA256SUMS`, then run:
 
 ```sh
-sha256sum --check --ignore-missing SHA256SUMS
+grep '  apple-magic-0[.]2[.]0-linux-x86_64[.]tar[.]gz$' SHA256SUMS | sha256sum --check -
 tar -xzf apple-magic-0.2.0-linux-x86_64.tar.gz
 cd apple-magic-0.2.0-linux-x86_64
 ./apple-magic doctor
@@ -59,6 +60,7 @@ The same BlueZ/systemd and hardware requirements apply.
 
 ```sh
 python3 apple-magic-0.2.0.pyz doctor
+sudo python3 apple-magic-0.2.0.pyz pair all --check
 sudo python3 apple-magic-0.2.0.pyz pair all
 # Unplug Lightning cables.
 sudo python3 apple-magic-0.2.0.pyz connect all
@@ -73,7 +75,7 @@ under `/opt` and put the command on `PATH`, copy the complete extracted folder
 there and link its launcher:
 
 ```sh
-sudo mkdir -p /opt/apple-magic
+sudo mkdir -p /opt/apple-magic /usr/local/bin
 sudo cp -a apple-magic-0.2.0-linux-x86_64 /opt/apple-magic/
 sudo chown -R root:root /opt/apple-magic/apple-magic-0.2.0-linux-x86_64
 # Back up an existing command before replacing it.
@@ -100,6 +102,7 @@ From a source checkout, using Python 3.9+ on Linux or macOS:
 ```sh
 python3 -m unittest discover -s tests -v
 python3 scripts/build-release.py
+(cd dist && sha256sum --check SHA256SUMS)  # macOS: shasum -a 256 -c SHA256SUMS
 ```
 
 The build downloads the pinned upstream runtime into `.build-cache/`, checks

@@ -109,7 +109,7 @@ Read individual, known non-secret HID reports:
   sudo apple-magic feature trackpad 0x22
   sudo apple-magic feature trackpad 0x23
 
-Use --serial before the subcommand if multiple matching USB devices exist.
+Use --serial with a device command if multiple matching USB devices exist.
 Device selection follows sysfs identity and interface number, rather than
 assuming fixed /dev/hidraw numbers. Only USB 05ac:0267 and 05ac:0265 are
 accepted. Different Magic models and Bluetooth transports are not covered.
@@ -165,7 +165,7 @@ GET comparisons cannot prove the true key unchanged. The pair command checks
 the host/header and any readable key; a successful wireless reconnection
 provides the end-to-end credential check when GET hides the key.
 
-Only the explicit pair command can send report 0x35. General feature reads
+Only pair and confirmed setup can send report 0x35. General feature reads
 exclude it, and name/haptic writes cannot send it. No raw key is printed or
 saved in this repository. Name backups contain a digest of the returned
 pairing report. Pairing recovery journals deliberately contain credentials
