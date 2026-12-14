@@ -102,8 +102,10 @@ def main():
             add_bytes(archive, prefix + '/apple-magic', (ROOT / 'packaging/apple-magic.sh').read_bytes(), 0o755)
             add_bytes(archive, prefix + '/app/apple-magic.pyz', app.read_bytes())
             # An allowlist keeps host state, credentials and build caches out.
-            add_bytes(archive, prefix + '/README.md', (ROOT / 'packaging/README.md').read_bytes())
-            for path in ('docs/commands.md', 'THIRD_PARTY_NOTICES.md', 'docs/findings.txt',
+            # The bundle moves this README up one directory.
+            readme = (ROOT / 'packaging/README.md').read_bytes().replace(b'](../docs/', b'](docs/')
+            add_bytes(archive, prefix + '/README.md', readme)
+            for path in ('docs/commands.md', 'THIRD_PARTY_NOTICES.md', 'docs/verification.md',
                          'docs/portable.md', 'packaging/runtime-lock.json'):
                 add_bytes(archive, prefix + '/' + path, (ROOT / path).read_bytes())
             for path in sorted((ROOT / 'packaging/runtime-licenses').glob('LICENSE*')):

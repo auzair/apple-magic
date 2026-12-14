@@ -21,4 +21,4 @@ sudo ./apple-magic connect all
 sudo ./apple-magic pair-status all
 ```
 
-Run `./apple-magic --help` or read the [command guide](docs/commands.md). See [portable deployment](docs/portable.md) to install the complete folder. Copying the launcher alone will break it.
+Run `./apple-magic --help` or read the [command guide](../docs/commands.md). See [portable deployment](../docs/portable.md) to install the complete folder. Copying the launcher alone will break it.

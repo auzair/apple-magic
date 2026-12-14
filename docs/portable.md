@@ -12,7 +12,7 @@ Copy it to a writable directory on the destination computer or a USB drive.
 The filesystem must permit execution. No pip, build tools, or Python install
 is needed on the destination.
 
-Download the archive and `SHA256SUMS`, then run:
+Download the archive and `SHA256SUMS`, then run the following commands.
 
 ```sh
 grep '  apple-magic-0[.]2[.]0-linux-x86_64[.]tar[.]gz$' SHA256SUMS | sha256sum --check -
@@ -21,21 +21,21 @@ cd apple-magic-0.2.0-linux-x86_64
 ./apple-magic doctor
 ```
 
-Connect the powered keyboard and trackpad by Lightning USB:
+Connect the powered keyboard and trackpad by Lightning USB.
 
 ```sh
 sudo ./apple-magic pair all --check
 sudo ./apple-magic pair all
 ```
 
-Unplug the cables, leave the devices switched on, then run:
+Unplug the cables, leave the devices switched on, then run the following commands.
 
 ```sh
 sudo ./apple-magic connect all
 sudo ./apple-magic pair-status all
 ```
 
-The folder can be renamed or moved; the launcher locates its runtime beside
+The folder can be renamed or moved. The launcher locates its runtime beside
 itself. Its Python process ignores `PYTHONPATH` and user site packages.
 Keep the whole folder together. Run the bundle from a location you trust
 before invoking it with `sudo`.
@@ -48,7 +48,7 @@ those host components. `doctor` checks the active host and adapter. Only the
 Lightning Magic Keyboard A1644 (`05ac:0267`) and Magic Trackpad 2
 (`05ac:0265`) are supported.
 
-Tested on Dora, Fedora 45 x86_64. Other Linux distributions are not yet
+Tested on Fedora 45 x86_64. Other Linux distributions are not yet
 hardware-tested. This runtime bundle is not for ARM, musl/Alpine, Windows,
 or macOS. No automatic USB plug-in service is included.
 
@@ -72,7 +72,7 @@ This file contains no native code, but non-x86_64 hosts have not been tested.
 
 Running from the extracted directory is sufficient. To keep a shared copy
 under `/opt` and put the command on `PATH`, copy the complete extracted folder
-there and link its launcher:
+there and link its launcher.
 
 ```sh
 sudo mkdir -p /opt/apple-magic /usr/local/bin
@@ -90,14 +90,14 @@ If your system keeps `/usr/local/bin` outside root's `PATH`, invoke the
 absolute command path with `sudo`.
 
 Pairing credentials and recovery files stay under `/var/lib` on the Linux
-host; they are never written into the portable folder or included in portable
+host. They are never written into the portable folder or included in portable
 downloads. Copying the tool to another host does not copy its bonds. Pair
 again using that host's own Bluetooth adapter. Removing the portable folder
 does not remove the host's Bluetooth bonds or private recovery files.
 
 ## Rebuild
 
-From a source checkout, using Python 3.9+ on Linux or macOS:
+From a source checkout, using Python 3.9+ on Linux or macOS.
 
 ```sh
 python3 -m unittest discover -s tests -v

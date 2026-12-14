@@ -11,7 +11,7 @@ license notices. CPython's license is also present at
 `python/lib/python3.13/LICENSE.txt` inside the portable bundle.
 
 The upstream distribution's root `LICENSE` and `LICENSE.*.txt` files are
-preserved in [packaging/runtime-licenses](packaging/runtime-licenses) in the
+preserved in `packaging/runtime-licenses/` in the
 repository, and `licenses/python-build-standalone/` in the bundle. This is
 the upstream license collection, including components used by other runtime
 variants; inclusion does not mean every listed component is linked into this
