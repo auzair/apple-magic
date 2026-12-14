@@ -16,3 +16,20 @@ jobs:
           ./apple-magic --version
           ./apple-magic setup --help
           ./apple-magic info --json | python3 -m json.tool
+      - name: Check source and single-file compatibility
+        run: |
+          python3 scripts/build-release.py --check
+          ./lightning-linux models --json > "$RUNNER_TEMP/models.json"
+          ./apple-magic models --json | diff - "$RUNNER_TEMP/models.json"
+          ./lightning-linux airpods --help
+      - name: Build and exercise the portable runtime
+        run: |
+          python3 scripts/build-release.py
+          cd dist
+          sha256sum -c SHA256SUMS
+          tar -xzf lightning-linux-*-linux-x86_64.tar.gz
+          mv lightning-linux-*-linux-x86_64 "portable tools"
+          cd "portable tools"
+          ./python/bin/python3 -I -c 'import ctypes, socket'
+          ./lightning-linux models --json | diff - "$RUNNER_TEMP/models.json"
+          ./apple-magic airpods --help

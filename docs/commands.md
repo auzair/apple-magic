@@ -1,17 +1,14 @@
 # Command guide
 
-The examples use `apple-magic` on your PATH. Use `./apple-magic` for the downloaded executable or extracted bundle.
+The examples use `lightning-linux` on your PATH. Use `./lightning-linux` for the downloaded executable or extracted bundle.
 
-## Install the script on Linux
+[Downloads and installation](portable.md) · [Supported devices](verification.md) · [AirPods controls](airpods.md)
 
-These commands apply to the standalone script only. If you already have a copy in `/usr/local/bin`, check it before replacing it. For the portable bundle, [install the whole folder](portable.md#optional-persistent-installation).
+## Discover accessories
 
-```sh
-sudo install -Dm 0755 apple-magic /usr/local/bin/apple-magic
-apple-magic doctor
-```
-
-To remove this installed script, run `sudo rm /usr/local/bin/apple-magic`. Device settings, Bluetooth bonds and recovery files remain in place.
+- `lightning-linux models` shows all profiles and supported operations.
+- `lightning-linux list` reads Linux USB information without opening HID devices. Add `--all-apple` to include unrecognized Apple USB products.
+- `lightning-linux info` adds USB interface and battery details. The two standard models also return onboard identity when permitted. Use a specific selector such as `sudo lightning-linux info mouse` to request identity on experimental models.
 
 ## Requirements
 
@@ -21,33 +18,33 @@ To remove this installed script, run `sudo rm /usr/local/bin/apple-magic`. Devic
 
 ## Pairing and recovery
 
-`sudo apple-magic setup [keyboard|trackpad|all]` previews the selected devices and waits for confirmation in a terminal. The default is all supported USB devices. Only **y** or **yes** proceeds. For automation, use the [manual sequence](#manual-pairing). Only `pair` and confirmed `setup` write pairing reports.
+`sudo lightning-linux setup [MODEL]` previews the selected devices and waits for confirmation in a terminal. The default selects only the A1644 and Trackpad 2. Only **y** or **yes** proceeds. For automation, use the [manual sequence](#manual-pairing). Only `pair` and confirmed `setup` write pairing reports.
 
-Use `--adapter hci0` or a Bluetooth address with `doctor`, `setup` or `pair`. Use `--serial SERIAL` with a device command, before or after the command name. With `setup` and `pair`, specify the kind when selecting a serial. To see which devices are attached, run `sudo apple-magic info`.
+Use `--adapter hci0` or a Bluetooth address with `doctor`, `setup` or `pair`. Use `--serial SERIAL` with a device command, before or after the command name. With `setup` and `pair`, specify the kind when selecting a serial. To see which devices are attached, run `sudo lightning-linux info`.
 
 ## Manual pairing
 
 With the devices powered on and connected by USB, inspect the plan first. The second command writes immediately without confirmation.
 
 ```sh
-sudo apple-magic pair all --check
-sudo apple-magic pair all
+sudo lightning-linux pair all --check
+sudo lightning-linux pair all
 # Unplug the cables and leave the devices on.
-sudo apple-magic connect all
-sudo apple-magic pair-status all
+sudo lightning-linux connect all
+sudo lightning-linux pair-status all
 ```
 
-`pair all` targets currently attached devices. `connect all` checks every device previously saved by this tool. Guided `setup` verifies only the devices paired in that run.
+`pair all` targets currently attached standard models. `connect all` checks every device previously saved by this tool. Guided `setup` verifies only the devices paired in that run.
 
 ## Troubleshooting
 
 | Symptom | What to do |
 | --- | --- |
 | Nothing appears in `info` | Switch the device on, try a data cable and [check the USB ID](verification.md). |
-| Several adapters are powered | Run `apple-magic doctor --adapter hci0`, then pass the same adapter to `setup`. |
-| Several keyboards or trackpads are attached | Read the serial with `sudo apple-magic info`, then use `sudo apple-magic setup keyboard --serial SERIAL` or substitute `trackpad`. |
+| Several adapters are powered | Run `lightning-linux doctor --adapter hci0`, then pass the same adapter to `setup`. |
+| Several keyboards or trackpads are attached | Read the serial with `sudo lightning-linux info`, then use `sudo lightning-linux setup keyboard --serial SERIAL` or substitute `trackpad`. |
 | A restart would interrupt Bluetooth | Disconnect other devices first. Use `--allow-bluetooth-restart` only if a temporary interruption is acceptable. |
-| Wireless verification times out | Unplug USB, wake the device and retry `sudo apple-magic connect all --timeout 60`. A Bluetooth connection alone is insufficient until Linux exposes a matching input device. |
+| Wireless verification times out | Unplug USB, wake the device and retry `sudo lightning-linux connect all --timeout 60`. A Bluetooth connection alone is insufficient until Linux exposes a matching input device. |
 
 ## Keys and backups
 
@@ -60,10 +57,10 @@ Some devices return zeroes instead of the key. In JSON, `host_match_key_hidden` 
 ## Device settings
 
 ```sh
-sudo apple-magic name keyboard "My Keyboard"
-sudo apple-magic name trackpad "My Trackpad"
-sudo apple-magic haptics
-sudo apple-magic haptics medium
+sudo lightning-linux name keyboard "My Keyboard"
+sudo lightning-linux name trackpad "My Trackpad"
+sudo lightning-linux haptics
+sudo lightning-linux haptics medium
 ```
 
 Names accept 1–63 UTF-8 bytes without control characters. Bluetooth menus may cache a previous name or use a local alias. Name changes compare the returned pairing report before and after the write. That comparison cannot verify hidden key bytes.
@@ -73,16 +70,16 @@ The `low` and `medium` feedback profiles passed hardware readback tests. The `hi
 ## Host settings
 
 ```sh
-apple-magic settings keyboard
-sudo apple-magic settings keyboard fnmode 2
-sudo apple-magic settings keyboard fnmode 3
+lightning-linux settings keyboard
+sudo lightning-linux settings keyboard fnmode 2
+sudo lightning-linux settings keyboard fnmode 3
 
 # Run these as the desktop user, without sudo.
-apple-magic settings trackpad
-apple-magic settings trackpad tapToClick true
-apple-magic settings trackpad naturalScroll true
-apple-magic settings trackpad pointerAcceleration 0.25
-apple-magic settings trackpad scrollFactor 1.0
+lightning-linux settings trackpad
+lightning-linux settings trackpad tapToClick true
+lightning-linux settings trackpad naturalScroll true
+lightning-linux settings trackpad pointerAcceleration 0.25
+lightning-linux settings trackpad scrollFactor 1.0
 ```
 
 Keyboard settings affect all keyboards handled by the driver for this session. Fn mode 2 prefers ordinary F1–F12 keys. Mode 3 restores automatic behavior. KDE preferences apply through KWin. Neither command changes onboard settings.
@@ -90,11 +87,11 @@ Keyboard settings affect all keyboards handled by the driver for this session. F
 ## Diagnostics and scripts
 
 ```sh
-sudo apple-magic info --json
-sudo apple-magic feature keyboard 0x34
-sudo apple-magic feature keyboard 0x37
-sudo apple-magic feature trackpad 0x22
-sudo apple-magic feature trackpad 0x23
+sudo lightning-linux info --json
+sudo lightning-linux feature keyboard 0x34
+sudo lightning-linux feature keyboard 0x37
+sudo lightning-linux feature trackpad 0x22
+sudo lightning-linux feature trackpad 0x23
 ```
 
 `feature` accepts only known non-secret reports. HID interfaces are discovered through sysfs. Review output for identifiers before sharing.

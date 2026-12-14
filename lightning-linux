@@ -1,0 +1,6 @@
+#!/usr/bin/env python3
+"""Run Lightning for Linux from a source checkout."""
+from lightning_linux.cli import entrypoint
+
+if __name__ == '__main__':
+    entrypoint()

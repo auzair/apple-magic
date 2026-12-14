@@ -17,6 +17,6 @@ the upstream license collection, including components used by other runtime
 variants; inclusion does not mean every listed component is linked into this
 specific runtime. See each file for its applicable terms and notices.
 
-The small `.pyz` download contains only the apple-magic program. It uses the
+The small `.pyz` download contains only the Lightning for Linux program. It uses the
 Python installation already present on the destination host and includes no
 third-party Python modules.
