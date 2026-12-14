@@ -17,6 +17,7 @@ from pathlib import Path
 import platform
 import re
 import secrets
+import shlex
 import shutil
 import signal
 import subprocess
@@ -24,7 +25,7 @@ import sys
 import tempfile
 import time
 
-VERSION = '0.2.0'
+VERSION = '0.3.0'
 PRODUCTS = {'keyboard': 0x0267, 'trackpad': 0x0265}
 STATE_ROOT = Path('/var/lib/apple-magic')
 BLUEZ_ROOT = Path('/var/lib/bluetooth')
@@ -54,10 +55,6 @@ TRACKPAD_SETTINGS = {
 }
 
 
-def output(value):
-    print(json.dumps(value, indent=2, ensure_ascii=False))
-
-
 def nodes(kind, interface, serial=None):
     result = []
     for p in Path('/sys/class/hidraw').glob('hidraw*'):
@@ -67,7 +64,7 @@ def nodes(kind, interface, serial=None):
                 continue
             if not u.get('HID_PHYS', '').endswith(f'/input{interface}'):
                 continue
-            if serial and u.get('HID_UNIQ') != serial:
+            if not u.get('HID_UNIQ') or (serial is not None and u['HID_UNIQ'] != serial):
                 continue
             usb = next(q for q in (p/'device').resolve().parents if (q/'idVendor').exists())
             result.append({'kind': kind, 'path': '/dev/'+p.name,
@@ -82,9 +79,12 @@ def nodes(kind, interface, serial=None):
 
 def choose(kind, interface=0, serial=None):
     found = nodes(kind, interface, serial)
-    if len(found) != 1:
-        raise RuntimeError(f'Expected one {kind} on Lightning USB interface {interface}; '
-                           f'found {len(found)}. Connect the cable or use --serial.')
+    if not found:
+        raise RuntimeError(f'No matching {kind} on Lightning USB interface {interface}. '
+                           'Check power, the data cable and the selected serial.')
+    if len(found) > 1:
+        raise RuntimeError(f'Found {len(found)} matching {kind} devices. Run sudo apple-magic info, '
+                           f'then select {kind} with --serial SERIAL.')
     return found[0]
 
 
@@ -94,7 +94,10 @@ class Feature:
         self.fd = None
 
     def __enter__(self):
-        self.fd = os.open(self.device['path'], os.O_RDWR | os.O_CLOEXEC)
+        try:
+            self.fd = os.open(self.device['path'], os.O_RDWR | os.O_CLOEXEC)
+        except PermissionError:
+            raise RuntimeError('Cannot access the USB device. Run this command with sudo.') from None
         return self
 
     def __exit__(self, *_):
@@ -315,11 +318,12 @@ def trackpad_settings(key, value):
     path, data = found[0]
     if key is None:
         return {'scope': 'KDE desktop preferences', 'device': str(data['name']),
-                'settings': {k: bool(data[k]) if t[0] == 'bool' else float(data[k]) for k, t in TRACKPAD_SETTINGS.items()}}
+                'settings': {k: bool(data[k]) if t[0] == 'bool' else float(data[k])
+                             for k, t in TRACKPAD_SETTINGS.items() if k in data}}
     if key not in TRACKPAD_SETTINGS:
         raise ValueError(f'Unknown setting; choose from {list(TRACKPAD_SETTINGS)}')
     typ, support = TRACKPAD_SETTINGS[key]
-    if support and not data.get(support):
+    if key not in data or (support and not data.get(support)):
         raise RuntimeError(f'{key} is not supported on this input device')
     if typ == 'bool':
         if value not in ('true', 'false', '1', '0'):
@@ -352,11 +356,15 @@ def settings(kind, key, value):
     if kind == 'trackpad':
         return trackpad_settings(key, value)
     root = Path('/sys/module/hid_apple/parameters')
+    if not root.is_dir():
+        raise RuntimeError('Linux hid_apple driver settings are unavailable. Connect the keyboard and check the driver.')
     if key is None:
         return {'scope': 'Linux hid_apple driver; applies to all Apple keyboards',
-                'settings': {k: int((root/k).read_text()) for k in KEYBOARD_SETTINGS}}
+                'settings': {k: int((root/k).read_text()) for k in KEYBOARD_SETTINGS if (root/k).exists()}}
     if key not in KEYBOARD_SETTINGS or int(value) not in KEYBOARD_SETTINGS[key]:
         raise ValueError(f'Allowed settings and values: {KEYBOARD_SETTINGS}')
+    if not (root/key).exists():
+        raise RuntimeError(f'{key} is unavailable on this hid_apple driver')
     old = (root/key).read_text().strip()
     try:
         (root/key).write_text(str(int(value)))
@@ -536,8 +544,11 @@ class BlueZ:
                 found.append(item)
         if selector is None and len(found) > 1:
             found = [x for x in found if x['powered']]
-        if len(found) != 1 or not found[0]['powered']:
-            raise RuntimeError('Select one powered Bluetooth adapter with --adapter hciN or its address')
+        if not found or not any(x['powered'] for x in found):
+            raise RuntimeError('No matching powered Bluetooth adapter. Turn on Bluetooth and check the adapter.')
+        if len(found) != 1:
+            options = ', '.join(x['path'].rsplit('/', 1)[-1] for x in found)
+            raise RuntimeError(f'Multiple powered adapters ({options}). Select one with --adapter hciN.')
         return found[0]
 
     def device(self, adapter, peer):
@@ -623,7 +634,7 @@ def plan_pairing(dev, adapter, bluez):
 
 
 def pair_devices(kind, serial=None, adapter_selector=None, check=False,
-                 allow_bluetooth_restart=False):
+                 allow_bluetooth_restart=False, confirm=None):
     require_root()
     if kind == 'all' and serial:
         raise ValueError('--serial requires keyboard or trackpad, not all')
@@ -642,8 +653,16 @@ def pair_devices(kind, serial=None, adapter_selector=None, check=False,
             except BlockingIOError:
                 raise RuntimeError('Another apple-magic pairing operation is running') from None
         plans = [plan_pairing(stack.enter_context(Feature(k, 0, serial)), adapter, bluez) for k in kinds]
+        peers = {p['peer'] for p in plans}
+        serials = {p['dev'].device['serial'] for p in plans}
+        if len(peers) != len(plans) or len(serials) != len(plans):
+            raise RuntimeError('Duplicate device identity. Connect one accessory at a time.')
         reload_needed = any(p['reload'] for p in plans)
+        if reload_needed and not shutil.which('systemctl'):
+            raise RuntimeError('Importing this bond requires systemctl and bluetooth.service.')
+        connected = len(bluez.connected_devices()) if reload_needed else 0
         summary = {'adapter': adapter['address'], 'bluetooth_restart_required': reload_needed,
+                   'bluetooth_connections_at_risk': connected,
                    'devices': [{'kind': p['dev'].device['kind'], 'serial': p['dev'].device['serial'],
                                 'bluetooth_address': p['peer'],
                                 'key_source': 'existing_bluez_key' if p['existing_key'] else 'new_random_key',
@@ -651,11 +670,21 @@ def pair_devices(kind, serial=None, adapter_selector=None, check=False,
                                 'usb_key_readable_before': any(p['old_report'][9:])} for p in plans]}
         if check:
             return dict(summary, check_only=True)
-        if reload_needed and bluez.connected_devices() and not allow_bluetooth_restart:
+        if connected and not allow_bluetooth_restart:
             raise RuntimeError('Importing this bond requires a Bluetooth service restart while devices are connected. '
                                'Disconnect them first, or use --allow-bluetooth-restart to accept their interruption.')
         old_registry = read_bytes_optional(STATE_ROOT/'pairings.json')
         records = registry()
+        if confirm is not None:
+            if not confirm(summary):
+                return {'cancelled': True}
+            # The user may have changed cables or adapters while reading the preview.
+            if bluez.adapter(adapter['address']) != adapter or any(
+                    p['dev'].get(0x34, 77) != p['identity'] or
+                    p['dev'].get(0x35, 25) != p['old_report'] for p in plans):
+                raise RuntimeError('Device or adapter changed during confirmation. Run setup again.')
+            if reload_needed and len(bluez.connected_devices()) > connected:
+                raise RuntimeError('More Bluetooth devices connected during confirmation. Run setup again.')
         journal = STATE_ROOT/'pairing-backups'/f'{time.time_ns()}.json'
         # Unlike name/haptic backups, this recovery file intentionally contains
         # credentials. It stays root-only on the pairing host and is never output.
@@ -780,8 +809,29 @@ def pair_devices(kind, serial=None, adapter_selector=None, check=False,
             status = '; '.join(failures) if failures else 'previous state restored'
             raise RuntimeError(f'Cable pairing failed ({type(error).__name__}); {status}. '
                                f'Private recovery file: {journal}') from None
+        commands = [connect_command(item) for item in summary['devices']]
         return dict(summary, backup=str(journal),
-                    next_step='Unplug Lightning cables, then run: sudo apple-magic connect '+kind)
+                    next_step='Unplug Lightning cables, leave power on and run ' + ' && '.join(commands))
+
+
+def sudo_command(*args):
+    # Keep follow-up commands usable from a checkout, a zipapp or an extracted bundle.
+    program = Path(sys.argv[0])
+    if program.name == 'apple-magic.pyz' and program.parent.name == 'app':
+        program = program.parent.parent / 'apple-magic'
+    if program.suffix == '.pyz':
+        command = ['python3', str(program)]
+    elif program.name == 'apple-magic' and program.absolute().parent == Path.cwd():
+        command = ['./apple-magic']
+    elif program.name == 'apple-magic' and program.parent != Path('/usr/local/bin'):
+        command = [str(program)]
+    else:
+        command = ['apple-magic']
+    return shlex.join(['sudo', *command, *args])
+
+
+def connect_command(item):
+    return sudo_command('connect', item['kind'], '--serial', item['serial'])
 
 
 def paired_records(kind, serial):
@@ -824,9 +874,13 @@ def paired_device_status(bluez, adapter, record):
 
 def connect_devices(kind, serial=None, timeout=30, status_only=False):
     require_root()
+    return connect_records(paired_records(kind, serial), timeout, status_only)
+
+
+def connect_records(records, timeout, status_only=False):
     bluez = BlueZ()
     results = []
-    for record in paired_records(kind, serial):
+    for record in records:
         adapter = bluez.adapter(record['adapter'])
         deadline = time.monotonic()+timeout
         attempted = 0
@@ -835,18 +889,18 @@ def connect_devices(kind, serial=None, timeout=30, status_only=False):
             if status_only or result['wireless_connection_verified'] or time.monotonic() >= deadline:
                 break
             if not result['usb_connected'] and not result['bluez']['connected']:
+                attempted += 1
                 try:
                     bluez.connect(adapter, record['address'], max(0.1, min(8, deadline-time.monotonic())))
-                    attempted += 1
-                except Exception:
-                    attempted += 1
+                except BusError:
+                    pass  # Device may still be switching transports. Retry until the deadline.
             time.sleep(min(0.5, max(0, deadline-time.monotonic())))
         result['connect_attempts'] = attempted
         results.append(result)
     return {'devices': results, 'all_wireless_verified': all(r['wireless_connection_verified'] for r in results)}
 
 
-def doctor():
+def doctor(selector=None):
     result = {'version': VERSION, 'platform': sys.platform, 'architecture': platform.machine(),
               'python': platform.python_version(), 'running_as_root': os.geteuid() == 0,
               'busctl_available': bool(shutil.which('busctl')),
@@ -854,89 +908,279 @@ def doctor():
               'bluez_storage_exists': BLUEZ_ROOT.is_dir(),
               'usb_devices': {k: len(nodes(k, 0)) for k in PRODUCTS},
               'bluetooth_adapter_available': False}
-    try:
-        adapter = BlueZ().adapter()
-        result['bluetooth_adapter_available'] = True
-        result['adapter'] = adapter['address']
-    except Exception as error:
-        result['bluetooth_error'] = str(error)
-    result['host_ready'] = (sys.platform == 'linux' and result['busctl_available']
-                            and result['systemctl_available'] and result['bluez_storage_exists']
-                            and result['bluetooth_adapter_available'])
-    result['next_step'] = 'Connect Lightning devices, then run with sudo: apple-magic pair all'
+    issues = []
+    if sys.platform != 'linux':
+        issues.append('Run apple-magic on Linux. This host runs ' + platform.system() + '.')
+    elif not result['busctl_available']:
+        issues.append('Install systemd’s busctl with JSON support.')
+    else:
+        try:
+            adapter = BlueZ().adapter(selector)
+            result['bluetooth_adapter_available'] = True
+            result['adapter'] = adapter['address']
+        except RuntimeError as error:
+            result['bluetooth_error'] = str(error)
+            issues.append(str(error))
+        if not result['bluez_storage_exists']:
+            issues.append('Check that BlueZ is running and /var/lib/bluetooth is accessible.')
+        if not result['systemctl_available']:
+            issues.append('Install systemctl for Bluetooth bond imports.')
+    result['host_ready'] = not issues
+    result['issues'] = issues
+    counts = result['usb_devices']
+    if issues:
+        result['next_step'] = 'Resolve the host checks above and run doctor again.'
+    elif not any(counts.values()):
+        result['next_step'] = 'Switch on a supported device and connect a Lightning data cable.'
+    elif max(counts.values()) > 1:
+        result['next_step'] = f"Run {sudo_command('info')}, then use setup with a device and --serial SERIAL."
+    else:
+        command = ['setup']
+        if selector:
+            command.extend(['--adapter', selector])
+        result['next_step'] = 'Run ' + sudo_command(*command) + ' to preview pairing.'
     return result
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def pairing_lines(result):
+    yield 'Bluetooth adapter  ' + result['adapter']
+    for device in result['devices']:
+        source = 'reuse existing key' if device['key_source'] == 'existing_bluez_key' else 'create new key'
+        yield f"  {device['kind'].capitalize()}  {device['serial']}  ({source})"
+        if not device['previous_pairing_restorable']:
+            yield '  Warning! The previous pairing key is hidden and cannot be restored.'
+        if device.get('usb_readback') == 'host_match_key_hidden':
+            yield '  USB host verified. The device hides its key, so verify over Bluetooth.'
+        elif device.get('usb_readback') == 'full_key_match':
+            yield '  USB host and key verified.'
+    if result['bluetooth_restart_required']:
+        yield 'Bluetooth service restart required.'
+        if result['bluetooth_connections_at_risk']:
+            count = result['bluetooth_connections_at_risk']
+            yield f"  This interrupts {count} active connection{'s' if count != 1 else ''}."
+            if result.get('check_only'):
+                yield '  Disconnect them first or explicitly allow interruption with --allow-bluetooth-restart.'
+    else:
+        yield 'No Bluetooth service restart required.'
+
+
+def connection_message(device):
+    if device['wireless_connection_verified']:
+        return 'Wireless input verified'
+    if device['usb_connected']:
+        return 'Unplug the Lightning cable and leave the device switched on.'
+    if not bond_ready(device['bluez']):
+        return 'Bluetooth bond unavailable or untrusted. Check the adapter and run setup over USB.'
+    if not device['bluez']['connected']:
+        return 'Disconnected. Wake the device and retry connect.'
+    return 'Connected, waiting for a Bluetooth input device. Retry connect.'
+
+
+def text_lines(command, result):
+    if command == 'doctor':
+        yield f"apple-magic {VERSION}   {result['platform']} {result['architecture']}   Python {result['python']}"
+        if result['host_ready']:
+            yield 'Host ready. Bluetooth adapter ' + result['adapter']
+        for issue in result['issues']:
+            yield 'Check  ' + issue
+        yield 'Lightning USB  ' + ', '.join(f'{k} {v}' for k, v in result['usb_devices'].items())
+        yield result['next_step']
+    elif command == 'info':
+        if not result:
+            yield 'No matching Lightning devices. Check power, the USB data cable and any serial filter.'
+        for item in result:
+            battery = item.get('battery', {})
+            charge = battery.get('capacity')
+            power = (charge + '%' if charge else 'Battery unavailable') + ' ' + battery.get('status', '')
+            yield f"{item['kind'].capitalize()}  {item['name']}  {power.rstrip()}"
+            yield f"  Serial {item['serial']}  Bluetooth {item['bluetooth_address']}  USB {item['usb_id']} ({item['usb_release']})"
+    elif command == 'pair':
+        if result.get('check_only'):
+            yield 'Pairing preview. No changes made.'
+        else:
+            yield 'Cable pairing complete.'
+        yield from pairing_lines(result)
+        if 'backup' in result:
+            yield 'Private recovery file  ' + result['backup']
+            yield result['next_step']
+    elif command in ('setup', 'connect', 'pair-status'):
+        if result.get('cancelled'):
+            yield 'Cancelled. No pairing changes made.'
+            return
+        for item in result['devices']:
+            yield f"{item['kind'].capitalize()}  {item['serial']}  {connection_message(item)}"
+            if not item['wireless_connection_verified'] and bond_ready(item['bluez']):
+                yield '  ' + connect_command(item)
+    elif command == 'settings':
+        yield result['scope']
+        if 'settings' in result:
+            for key, value in result['settings'].items():
+                yield f'  {key:<25} {json.dumps(value)}'
+        else:
+            yield f"{result['setting']}  {result['before']} -> {result['after']} (verified)"
+    elif command == 'feature':
+        yield f"{result['report']}  {result['length']} bytes  {result['hex']}"
+    elif command in ('name', 'haptics'):
+        key = 'name' if command == 'name' else 'profile'
+        if result.get('device_readback_verified'):
+            yield f"{key.capitalize()}  {result['old_'+key]} -> {result[key]} (verified)"
+            yield 'Backup  ' + result['backup']
+        else:
+            yield f"{key.capitalize()}  {result[key]} (unchanged)"
+        if 'host_click_mode' in result:
+            yield f"Host click mode  {result['host_click_mode']}"
+        if 'note' in result:
+            yield result['note']
+
+
+def display_lines(lines, stream):
+    # Device names and serials come from USB. Keep terminal control codes inert.
+    for line in lines:
+        print(''.join(c if c.isprintable() else ascii(c)[1:-1] for c in line), file=stream)
+
+
+def confirm_pairing(summary):
+    display_lines(pairing_lines(summary), sys.stderr)
+    print('Pair with this computer? This can replace an existing pairing. [y/N] ',
+          file=sys.stderr, end='', flush=True)
+    return sys.stdin.readline().strip().lower() in ('y', 'yes')
+
+
+def setup(args):
+    if not sys.stdin.isatty():
+        raise RuntimeError('Setup needs an interactive terminal. Use pair all --check, pair all and connect all for scripts.')
+    paired = pair_devices(args.device, args.serial, args.adapter,
+                          allow_bluetooth_restart=args.allow_bluetooth_restart, confirm=confirm_pairing)
+    if paired.get('cancelled'):
+        return paired
+    print(f"Cable pairing complete. Private recovery file  {paired['backup']}", file=sys.stderr)
+    print(f'Unplug the Lightning cables now. Leave power on. Checking wireless input '
+          f'for up to {args.timeout} seconds per device…', file=sys.stderr, flush=True)
+    # A saved registry can include older, unrelated devices, even of the same kind.
+    records = [dict(kind=d['kind'], serial=d['serial'], adapter=paired['adapter'],
+                    address=d['bluetooth_address']) for d in paired['devices']]
+    result = connect_records(records, args.timeout)
+    result['pairing'] = paired
+    return result
+
+
+def build_parser():
+    common = argparse.ArgumentParser(add_help=False)
+    fmt = common.add_mutually_exclusive_group()
+    for option, help_text in (('json', 'print JSON (default when piped)'),
+                              ('text', 'print a readable summary (default in a terminal)')):
+        fmt.add_argument('--'+option, dest='format', action='store_const', const=option,
+                         default=argparse.SUPPRESS, help=help_text)
+    selection = argparse.ArgumentParser(add_help=False, parents=[common])
+    selection.add_argument('--serial', default=argparse.SUPPRESS, help='select one device by serial number')
+    parser = argparse.ArgumentParser(
+        prog='apple-magic', description='Manage a Lightning Magic Keyboard A1644 or Magic Trackpad 2 on Linux.',
+        parents=[selection], formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog='Getting started\n  apple-magic doctor\n  sudo apple-magic info\n  sudo apple-magic setup\n'
+               '\nUse apple-magic COMMAND --help for options.')
     parser.add_argument('--version', action='version', version='apple-magic '+VERSION)
-    parser.add_argument('--serial', help='select one USB device by serial number')
-    sub = parser.add_subparsers(dest='command', required=True)
-    sub.add_parser('doctor', help='check portable runtime and Bluetooth host prerequisites')
-    sub.add_parser('info', help='read identity and battery of connected devices (sudo)')
-    p = sub.add_parser('name', help='write/read back the device name (sudo); no device restart')
+    sub = parser.add_subparsers(dest='command', title='commands', metavar='COMMAND')
+
+    def command(name, description, **kwargs):
+        options = common if name in ('doctor', 'settings') else selection
+        return sub.add_parser(name, help=description, description=description, parents=[options], **kwargs)
+
+    def adapter(p):
+        p.add_argument('--adapter', help='select a powered Bluetooth adapter by hciN or address')
+
+    def device(p, optional=False):
+        options = {'nargs': '?', 'default': 'all', 'help': 'default: all'} if optional else {}
+        p.add_argument('device', choices=[*PRODUCTS, 'all'], **options)
+
+    def timeout(p):
+        p.add_argument('--timeout', type=int, default=30, help='seconds per device for wireless verification (1–120, default 30)')
+
+    adapter(command('doctor', 'Check Linux, Bluetooth and Lightning USB availability'))
+    command('info', 'Show USB devices, serials and battery levels (sudo)')
+    for name, description in [('setup', 'Preview, confirm, pair and verify wireless input (sudo)'),
+                              ('pair', 'Write pairing credentials over Lightning USB (sudo)')]:
+        p = command(name, description, epilog='Use keyboard or trackpad with --serial when several match.')
+        device(p, optional=name == 'setup')
+        adapter(p)
+        if name == 'setup':
+            timeout(p)
+        else:
+            p.add_argument('--check', action='store_true', help='preview pairing without writing anything')
+        p.add_argument('--allow-bluetooth-restart', action='store_true',
+                       help='allow a necessary service restart to interrupt connected Bluetooth devices')
+    p = command('connect', 'Connect saved devices after unplugging USB and verify wireless input (sudo)')
+    device(p)
+    timeout(p)
+    device(command('pair-status', 'Check saved devices without connecting (sudo)'), optional=True)
+    p = command('name', 'Set and verify the onboard device name (sudo)')
     p.add_argument('device', choices=PRODUCTS)
-    p.add_argument('new_name')
-    p = sub.add_parser('feature', help='read a known non-secret HID feature report (sudo)')
-    p.add_argument('device', choices=PRODUCTS)
-    p.add_argument('report', type=lambda s: int(s, 0))
-    p = sub.add_parser('haptics', help='read or set trackpad feedback (sudo)')
+    p.add_argument('new_name', help='1–63 UTF-8 bytes')
+    p = command('haptics', 'Read trackpad feedback or set a profile (sudo)')
     p.add_argument('profile', nargs='?', choices=HAPTICS)
-    p = sub.add_parser('settings', help='read or set Linux/KDE preferences; use sudo for keyboard writes only')
+    p = command('settings', 'Read or set Linux/KDE preferences (sudo only for keyboard writes)',
+                epilog='Omit key and value to list current settings. Examples: keyboard fnmode 2, trackpad tapToClick true')
     p.add_argument('device', choices=PRODUCTS)
     p.add_argument('key', nargs='?')
     p.add_argument('value', nargs='?')
-    p = sub.add_parser('pair', help='pair Lightning devices with this Linux Bluetooth host (sudo)')
-    p.add_argument('device', choices=[*PRODUCTS, 'all'])
-    p.add_argument('--adapter', help='Bluetooth adapter address or hciN; defaults to the sole powered adapter')
-    p.add_argument('--check', action='store_true', help='inspect pairing prerequisites without writes')
-    p.add_argument('--allow-bluetooth-restart', action='store_true',
-                   help='allow a necessary key-import restart even with Bluetooth devices connected')
-    p = sub.add_parser('connect', help='connect saved devices after unplugging Lightning, and verify Bluetooth HID (sudo)')
-    p.add_argument('device', choices=[*PRODUCTS, 'all'])
-    p.add_argument('--timeout', type=int, default=30, help='wait up to this many seconds per device (1..120)')
-    p = sub.add_parser('pair-status', help='read Bluetooth/input status for devices previously cable-paired by this tool (sudo)')
-    p.add_argument('device', choices=[*PRODUCTS, 'all'], default='all', nargs='?')
-    args = parser.parse_args()
+    p = command('feature', 'Read a known non-secret HID feature report (sudo)')
+    p.add_argument('device', choices=PRODUCTS)
+    p.add_argument('report', type=lambda s: int(s, 0), help='report ID, e.g. 0x34')
+    return parser
+
+
+def run(args):
     if args.command == 'doctor':
-        result = doctor()
-        output(result)
-        if not result['host_ready']:
-            sys.exit(1)
-    elif args.command == 'info':
-        output(information(args.serial))
-    elif args.command == 'name':
-        output(rename(args.device, args.new_name, args.serial))
-    elif args.command == 'haptics':
-        output(haptics(args.profile, args.serial))
-    elif args.command == 'feature':
+        return doctor(args.adapter)
+    if args.command == 'info':
+        return information(args.serial)
+    if args.command == 'name':
+        return rename(args.device, args.new_name, args.serial)
+    if args.command == 'haptics':
+        return haptics(args.profile, args.serial)
+    if args.command == 'feature':
         if args.report not in FEATURES[args.device]:
             raise ValueError('Report is not in the non-secret read allowlist')
         interface, length = FEATURES[args.device][args.report]
         with Feature(args.device, interface, args.serial) as dev:
             value = dev.get(args.report, length)
-        output({'report': hex(args.report), 'length': len(value), 'hex': value.hex(' ')})
-    elif args.command == 'settings':
-        if args.serial:
-            raise ValueError('--serial does not apply to host preferences')
+        return {'report': hex(args.report), 'length': len(value), 'hex': value.hex(' ')}
+    if args.command == 'settings':
         if (args.key is None) != (args.value is None):
             raise ValueError('Supply both setting name and value, or neither')
-        output(settings(args.device, args.key, args.value))
-    elif args.command == 'pair':
-        output(pair_devices(args.device, args.serial, args.adapter, args.check, args.allow_bluetooth_restart))
-    elif args.command in ('connect', 'pair-status'):
-        timeout = getattr(args, 'timeout', 30)
-        if not 1 <= timeout <= 120:
-            parser.error('--timeout must be between 1 and 120 seconds')
-        result = connect_devices(args.device, args.serial, timeout, args.command == 'pair-status')
-        output(result)
-        if args.command == 'connect' and not result['all_wireless_verified']:
-            sys.exit(2)
+        return settings(args.device, args.key, args.value)
+    if args.command == 'setup':
+        return setup(args)
+    if args.command == 'pair':
+        return pair_devices(args.device, args.serial, args.adapter, args.check, args.allow_bluetooth_restart)
+    return connect_devices(args.device, args.serial, getattr(args, 'timeout', 30), args.command == 'pair-status')
+
+
+def main(argv=None):
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if not args.command:
+        parser.print_help()
+        return 0
+    args.serial = getattr(args, 'serial', None)
+    if args.serial is not None and (not args.serial.strip() or args.command in ('doctor', 'settings')):
+        parser.error('--serial requires a nonempty serial and a device command')
+    if hasattr(args, 'timeout') and not 1 <= args.timeout <= 120:
+        parser.error('--timeout must be between 1 and 120 seconds')
+    result = run(args)
+    if getattr(args, 'format', 'text' if sys.stdout.isatty() else 'json') == 'json':
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+    else:
+        display_lines(text_lines(args.command, result), sys.stdout)
+    if args.command == 'doctor' and not result['host_ready']:
+        return 1
+    if args.command in ('connect', 'setup') and result.get('all_wireless_verified') is False:
+        return 2
+    return 0
 
 
 if __name__ == '__main__':
     try:
-        main()
+        sys.exit(main())
     except KeyboardInterrupt:
         sys.exit(130)
     except Exception as error:

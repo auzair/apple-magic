@@ -1,5 +1,5 @@
 """Pairing transaction tests. All USB, Bluetooth and service actions are fake."""
-import configparser
+import io
 import importlib.machinery
 import json
 from pathlib import Path
@@ -121,6 +121,9 @@ class PairingTests(unittest.TestCase):
                      if self.usb_present[kind] and interface == 0 else [],
             'label_bluez_file': lambda path: None,
         }
+        which = patch.object(magic.shutil, 'which', side_effect=lambda name: '/usr/bin/'+name)
+        which.start()
+        self.addCleanup(which.stop)
         for name, value in patches.items():
             p = patch.object(magic, name, value)
             p.start()
@@ -136,6 +139,173 @@ class PairingTests(unittest.TestCase):
         magic.info_path(ADAPTER, PEERS[kind]).unlink()
         self.bluez.data.pop(PEERS[kind], None)
         self.devices[kind].report = b'\x35'+bytes(24)
+
+    def cli(self, *args, reply='', terminal=False):
+        stdin, stdout, stderr = io.StringIO(reply), io.StringIO(), io.StringIO()
+        stdin.isatty = stdout.isatty = lambda: terminal
+        with patch.multiple(magic.sys, stdin=stdin, stdout=stdout, stderr=stderr):
+            status = magic.main(list(args))
+        return status, stdout.getvalue(), stderr.getvalue()
+
+    def test_guided_setup_confirmation_defaults_to_no(self):
+        for reply in ('', '\n', 'no\n', 'anything else\n'):
+            with self.subTest(reply=reply):
+                code, output, preview = self.cli('setup', reply=reply, terminal=True)
+                self.assertEqual(code, 0)
+                self.assertIn('Cancelled', output)
+                self.assertIn('[y/N]', preview)
+                self.assertIn('Keyboard', preview)
+                self.assertIn('Trackpad', preview)
+                self.assertFalse(any(dev.writes for dev in self.devices.values()))
+                self.assertEqual(magic.registry(), {})
+                self.assertFalse((magic.STATE_ROOT/'pairing-backups').exists())
+                self.assertFalse(self.bluez.service_calls or self.bluez.connect_calls)
+
+    def test_setup_rejects_piped_yes(self):
+        with self.assertRaisesRegex(RuntimeError, 'interactive'):
+            self.cli('setup', reply='yes\n')
+        self.assertFalse(magic.STATE_ROOT.exists())
+
+    def test_setup_checks_only_the_current_selection(self):
+        magic.pair_devices('trackpad')
+        self.usb_present['trackpad'] = False
+        def unplug(_seconds):
+            self.usb_present['keyboard'] = False
+        with patch.object(magic.time, 'sleep', unplug), \
+                patch.object(magic, 'bluetooth_input_nodes', return_value=['/dev/input/test']):
+            code, output, prompt = self.cli('setup', '--json', reply='yes\n', terminal=True)
+        self.assertEqual(code, 0)
+        result = json.loads(output)
+        self.assertTrue(result['all_wireless_verified'])
+        self.assertIn('Unplug', prompt)
+        self.assertEqual(self.bluez.connect_calls, [PEERS['keyboard']])
+        self.assertEqual(len(result['devices']), 1)
+        self.assertEqual(len(magic.registry()), 2)
+        for key in KEYS.values():
+            self.assertNotIn(key.hex(), output + prompt)
+            self.assertNotIn(key[::-1].hex(), output + prompt)
+
+    def test_setup_keeps_paired_state_when_still_on_usb(self):
+        with patch.object(magic.time, 'monotonic', side_effect=[0, 0, 2]):
+            code, output, prompt = self.cli('setup', 'keyboard', '--timeout', '1',
+                                            reply='y\n', terminal=True)
+        self.assertEqual(code, 2)
+        self.assertIn('Unplug', output)
+        self.assertIn('connect keyboard --serial TEST-keyboard', output)
+        self.assertIn('Private recovery file', prompt)
+        self.assertEqual(self.bluez.connect_calls, [])
+        self.assertIn('TEST-keyboard', magic.registry())
+
+    def test_change_while_confirming_aborts_before_writing(self):
+        def swap_device(_plan):
+            self.devices['keyboard'].identity = self.devices['trackpad'].identity
+            return True
+        with self.assertRaisesRegex(RuntimeError, 'changed during confirmation'):
+            magic.pair_devices('keyboard', confirm=swap_device)
+        self.assertEqual(self.devices['keyboard'].writes, [])
+
+    def test_new_connections_while_confirming_prevent_restart(self):
+        self.make_unpaired('keyboard')
+        def connect_other(_plan):
+            self.bluez.data[PEERS['trackpad']]['Connected'] = True
+            return True
+        with self.assertRaisesRegex(RuntimeError, 'connected during confirmation'):
+            magic.pair_devices('keyboard', confirm=connect_other)
+        self.assertFalse(self.bluez.service_calls or self.devices['keyboard'].writes)
+
+    def test_restart_preview_and_block(self):
+        self.make_unpaired('keyboard')
+        self.bluez.data[PEERS['trackpad']]['Connected'] = True
+        _, output, _ = self.cli('pair', 'keyboard', '--check', '--text')
+        self.assertIn('interrupts 1 active', output)
+        self.assertIn('--allow-bluetooth-restart', output)
+        with self.assertRaisesRegex(RuntimeError, 'restart'):
+            self.cli('setup', 'keyboard', reply='yes\n', terminal=True)
+        self.assertFalse(self.bluez.service_calls or self.devices['keyboard'].writes)
+
+    def test_missing_systemctl_only_blocks_imports(self):
+        self.make_unpaired('keyboard')
+        with patch.object(magic.shutil, 'which', return_value=None):
+            magic.pair_devices('trackpad', check=True)
+            with self.assertRaisesRegex(RuntimeError, 'systemctl'):
+                magic.pair_devices('keyboard', check=True)
+        self.assertFalse(magic.STATE_ROOT.exists())
+
+    def test_serial_and_output_flags_work_on_either_side(self):
+        for args in (['--serial', 'TEST-keyboard', '--text', 'info'],
+                     ['info', '--serial', 'TEST-keyboard', '--text']):
+            with patch.object(magic, 'information', return_value=[]) as info:
+                _, output, _ = self.cli(*args)
+            info.assert_called_once_with('TEST-keyboard')
+            self.assertIn('No matching', output)
+        with patch.object(magic, 'information', return_value=[]):
+            self.assertEqual(json.loads(self.cli('info')[1]), [])
+            self.assertEqual(json.loads(self.cli('--json', 'info', terminal=True)[1]), [])
+            self.assertEqual(json.loads(self.cli('info', '--json', terminal=True)[1]), [])
+
+    def test_doctor_actions_follow_host_and_devices(self):
+        with patch.object(magic.sys, 'platform', 'darwin'):
+            code, output, _ = self.cli('doctor')
+            self.assertEqual(code, 1)
+            self.assertNotIn('setup', json.loads(output)['next_step'])
+        with patch.object(magic.sys, 'platform', 'linux'):
+            code, output, _ = self.cli('doctor', '--adapter', 'hci0')
+            self.assertEqual(code, 0)
+            self.assertIn('setup --adapter hci0', json.loads(output)['next_step'])
+            self.usb_present = dict.fromkeys(magic.PRODUCTS, False)
+            self.assertIn('data cable', magic.doctor()['next_step'])
+
+    def test_bad_timeout_and_empty_serial_cannot_start_pairing(self):
+        for args in (['setup', '--timeout', '0'], ['setup', '--timeout', '121'],
+                     ['pair', 'all', '--serial', '']):
+            with self.assertRaises(SystemExit) as error:
+                self.cli(*args)
+            self.assertEqual(error.exception.code, 2)
+        self.assertFalse(magic.STATE_ROOT.exists())
+
+    def test_terminal_controls_are_escaped(self):
+        stream = io.StringIO()
+        magic.display_lines(['USB\x1b[2J\nFake'], stream)
+        self.assertNotIn('\x1b', stream.getvalue())
+        self.assertEqual(len(stream.getvalue().splitlines()), 1)
+
+    def test_portable_follow_up_commands(self):
+        item = {'kind': 'keyboard', 'serial': 'TEST keyboard'}
+        for launcher, command in (
+                ('./apple-magic', 'sudo ./apple-magic'),
+                ('/opt/Magic Tools/app/apple-magic.pyz', "sudo '/opt/Magic Tools/apple-magic'"),
+                ('tools.pyz', 'sudo python3 tools.pyz')):
+            with patch.object(magic.sys, 'argv', [launcher]):
+                self.assertEqual(magic.connect_command(item),
+                                 command+" connect keyboard --serial 'TEST keyboard'")
+
+    def test_incomplete_kde_settings_do_not_break_listing(self):
+        data = {'vendor': 0x05ac, 'product': 0x0265, 'touchpad': True,
+                'name': 'Test trackpad', 'tapToClick': True}
+        with patch.object(magic.os, 'geteuid', return_value=1000), \
+                patch.object(magic, 'busctl', side_effect=[['event1'], data, ['event1'], data]):
+            result = magic.settings('trackpad', None, None)
+            self.assertEqual(result['settings'], {'tapToClick': True})
+            with self.assertRaisesRegex(RuntimeError, 'not supported'):
+                magic.settings('trackpad', 'scrollFactor', '1.0')
+
+    def test_setup_warns_about_hidden_foreign_key_before_confirming(self):
+        dev = self.devices['keyboard']
+        dev.report = magic.pairing_report('10:20:30:40:50:02', KEYS['keyboard'])
+        _, _, preview = self.cli('setup', 'keyboard', terminal=True)
+        self.assertIn('cannot be restored', preview)
+        self.assertFalse(dev.writes)
+
+    def test_duplicate_identifiers_cannot_overwrite_the_registry(self):
+        self.devices['keyboard'].device['serial'] = self.devices['trackpad'].device['serial']
+        with self.assertRaisesRegex(RuntimeError, 'Duplicate'):
+            magic.pair_devices('all')
+        self.assertFalse(any(dev.writes for dev in self.devices.values()))
+
+    def test_feature_command_rejects_pairing_report(self):
+        with self.assertRaisesRegex(ValueError, 'allowlist'):
+            self.cli('feature', 'keyboard', '0x35')
+        self.assertFalse(self.devices['keyboard'].writes)
 
     def test_existing_bonds_reuse_keys_without_restart(self):
         before = {p: magic.info_path(ADAPTER, p).read_bytes() for p in PEERS.values()}
