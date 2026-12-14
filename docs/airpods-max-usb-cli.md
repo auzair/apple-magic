@@ -9,7 +9,7 @@ Python's standard library for live USB work on Linux. The older
 remain available for existing commands.
 
 ```sh
-cd /home/uzair/apple-magic
+cd ~/apple-magic
 python3 research/airpods_usb.py --help
 python3 research/airpods_usb.py requests
 python3 research/airpods_usb.py requests --name vendor_os_4

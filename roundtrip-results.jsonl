@@ -1,7 +1,0 @@
-{"kind": "keyboard", "test": "name", "staged": true, "published": true}
-{"kind": "keyboard", "restored_name": "bored", "exact_staging_restored": false, "pairing_unchanged": true}
-{"kind": "trackpad", "test": "name", "staged": true, "published": true}
-{"kind": "trackpad", "restored_name": "Msgic Trackpad", "exact_staging_restored": false, "pairing_unchanged": true}
-{"kind": "trackpad", "test": "haptics-low", "report": "0x22", "verified": true}
-{"kind": "trackpad", "test": "haptics-low", "report": "0x23", "verified": true}
-{"kind": "trackpad", "haptics_restored": true}

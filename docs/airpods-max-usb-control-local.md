@@ -23,11 +23,9 @@ an earlier journal. No raw journal is committed to this repository. Use
 
 ## On Dora
 
-The checkout is `/home/uzair/apple-magic`; `/home/uzair/research` and
-`/home/uzair/tests` point into it. With the headset connected by Lightning:
+From the repository root with the headset connected by Lightning, run
 
 ```sh
-cd /home/uzair/apple-magic
 python3 research/airpods_usb_vendor_live.py --catalog
 sudo python3 research/airpods_usb_vendor_live.py --status --private
 sudo python3 research/airpods_usb_vendor_live.py --list-journals

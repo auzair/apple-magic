@@ -13,3 +13,6 @@ final-state.json
 *-state.json
 *.pcap
 *.pcapng
+/README.txt
+/installed-tool-tests.jsonl
+/roundtrip-results.jsonl

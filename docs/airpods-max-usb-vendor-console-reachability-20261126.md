@@ -29,7 +29,7 @@ numbers, and serial. The file is owned by root, mode `0600`, inside a
 root-owned `0700` directory. To inspect it on Dora:
 
 ```sh
-ssh -t uzair@dora 'sudo less /var/lib/apple-magic/airpods-research/usb-vendor-live-20261126-raw.json'
+sudo less /var/lib/apple-magic/airpods-research/usb-vendor-live-20261126-raw.json
 ```
 
 To repeat the probe while the USB cable is attached, choose a **new** private

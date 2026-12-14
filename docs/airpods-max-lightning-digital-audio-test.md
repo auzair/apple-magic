@@ -74,5 +74,5 @@ speculative Lightning commands.
 The sanitized [Dora check and test-tone measurements](../validation/airpods-usb-audio-gate-live-20261126.json)
 record the HID endpoints, failed USB audio gate, measured WAV level and
 headroom, and refusal of a playback attempt. The WAV itself stays on Dora
-at `/home/uzair/airpods-usb-test-tone-20261126.wav`; no audio file, serial,
+at `~/airpods-usb-test-tone-20261126.wav`; no audio file, serial,
 or Bluetooth address is committed.
